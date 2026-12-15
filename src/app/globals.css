@@ -1,26 +1,1375 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Nine-colour palette: Warm Ivory, Deep Emerald, Burnt Terracotta, Champagne Gold, Slate Blue, Charcoal, Warm Sand, Soft Sage and Blush Beige. Each section combines them its own way. */
+@theme {
+  /* Base palette. Components use the semantic tokens below, not these. */
+  --color-bone: #f5efe3; /* Warm Ivory */
+  --color-teal: #173f38; /* Deep Emerald */
+  --color-terracotta: #b96f50; /* Burnt Terracotta */
+  --color-gold: #c6a15b; /* Champagne Gold */
+  --color-slate: #8494a0; /* Slate Blue */
+  --color-charcoal: #343b38; /* Charcoal */
+  --color-stone: #d9c5aa; /* Warm Sand */
+  --color-sage: #a8b5a0; /* Soft Sage */
+  --color-moss: #788b79; /* Muted Sage, for separators on emerald */
+  --color-blush: #f0d8c5; /* Blush Beige */
+  /* Neutral light background for sections and surfaces. Never a text colour. */
+  --color-porcelain: #f6f5ef; /* Soft Porcelain Ivory */
+  --color-paper: var(--color-porcelain);
+  /* Warm ivory and dark emerald for the navigation bar and its button. */
+  --color-ivory: var(--color-bone);
+  --color-emerald: color-mix(in srgb, #1d5a4c 55%, #173f38);
+  /* The footer: deep charcoal. */
+  --color-night: color-mix(in srgb, var(--color-charcoal) 82%, black);
+  /* Terracotta darkened to pass AA as small lettering on ivory and sand. */
+  --color-terracotta-text: color-mix(in srgb, var(--color-terracotta) 55%, var(--color-charcoal));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-page: var(--color-bone);
+  /* Secondary sections: a quiet step toward sand. */
+  --color-surface: color-mix(in srgb, var(--color-sage) 16%, var(--color-porcelain));
+  /* Headings, text and dark sections. */
+  --color-ink: var(--color-teal);
+  --color-ink-muted: color-mix(in srgb, var(--color-teal) 78%, var(--color-bone));
+  /* Dividers only, never text. */
+  --color-line: color-mix(in srgb, var(--color-gold) 45%, var(--color-bone));
+  /* Fine rules, progress and focus. Champagne gold is decorative: too light for small text. */
+  --color-accent: var(--color-gold);
+  /* Small accent text (eyebrows, italic accents): terracotta, readable on ivory. */
+  --color-accent-strong: var(--color-terracotta-text);
+  /* Selected states and fine details. Never text on light. */
+  --color-highlight: var(--color-gold);
+  --color-media: color-mix(in srgb, var(--color-sage) 24%, var(--color-porcelain));
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --animate-word-rise: word-rise 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-label-settle: label-settle 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes word-rise {
+    from {
+      opacity: 0;
+      transform: translateY(115%);
+    }
+  }
+
+  @keyframes label-settle {
+    from {
+      opacity: 0;
+      letter-spacing: 0.5em;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
+}
+
+@layer base {
+  :root {
+    --focus-ring: var(--color-accent);
+    /* The solid navigation bar; the gallery sticks below it. */
+    --header-height: 4.5rem;
+  }
+
+  /* "Dark" surfaces (footer, menu, viewer) are petrol teal with bone lettering. */
+  [data-tone="dark"] {
+    --color-ink: var(--color-teal);
+    --color-page: var(--color-bone);
+    --focus-ring: var(--color-gold);
+    --color-accent: var(--color-gold);
+    --color-accent-strong: var(--color-gold);
+    --color-highlight: var(--color-gold);
+    /* Secondary text and hairlines on teal. */
+    --color-surface: var(--color-stone);
+    --color-line: var(--color-stone);
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-teal);
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    /* Cormorant is light and small on the line: heavier and a touch larger. */
+    font-weight: 600;
+    font-size-adjust: 0.46;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  /* Lock the page behind open dialogs. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Navigation: no background over the hero. A soft halo on the lettering keeps
+ * it legible over sky and foliage without drawing a strip.
+ */
+@layer components {
+  .site-header {
+    border-bottom: 1px solid transparent;
+    color: var(--color-ink);
+    transition:
+      background-color 0.4s,
+      border-color 0.4s,
+      color 0.5s;
+  }
+
+  .header-bar {
+    height: 5rem;
+    transition: height 0.4s;
+  }
+
+  .header-ink {
+    text-shadow:
+      0 0 3px var(--color-page),
+      0 0 10px var(--color-page);
+  }
+
+  .header-logo {
+    letter-spacing: -0.01em;
+  }
+
+  /* An underline that draws from the left. It follows the link's colour. */
+  .nav-link {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0.6rem;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    &:hover::after,
+    &:focus-visible::after,
+    &[aria-current]::after {
+      transform: scaleX(1);
+    }
+
+    &[aria-current]::after {
+      height: 2px;
+      background: var(--color-highlight);
+    }
+  }
+
+  .site-header[data-state="solid"] .nav-link[aria-current]::after {
+    background: var(--color-accent);
+  }
+
+  /* A plain rectangle: dark emerald, ivory lettering, a fine champagne edge. */
+  .header-cta {
+    border: 1px solid var(--color-gold);
+    background: var(--color-emerald);
+    color: var(--color-bone);
+    transition:
+      background-color 0.3s,
+      box-shadow 0.3s;
+  }
+
+  .header-cta-arrow {
+    transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .header-enquire:hover,
+  .header-enquire:active {
+    .header-cta {
+      background: var(--color-teal);
+      box-shadow: 0 8px 20px -12px var(--color-teal);
+    }
+
+    .header-cta-arrow {
+      translate: 3px 0;
+    }
+  }
+
+  /* The menu fades in rather than appearing at once. */
+  @media (prefers-reduced-motion: no-preference) {
+    .site-menu[open] {
+      animation: site-menu-in 0.3s ease-out;
+    }
+  }
+
+  @keyframes site-menu-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Between these shapes a pale strip shows above the hero picture, so the bar stays solid. */
+  @media (min-aspect-ratio: 13/10) and (max-aspect-ratio: 147/100) {
+    .site-header[data-state="hero"] {
+      background-color: var(--color-paper);
+    }
+  }
+
+  /* Wide screens: the navigation lies over the picture itself. */
+  @media (min-aspect-ratio: 147/100) {
+    /* The logo falls over dark foliage, so it stays light. */
+    .site-header[data-state="hero"] .header-logo {
+      color: var(--color-page);
+      text-shadow:
+        0 0 3px rgb(0 0 0 / 0.6),
+        0 0 12px rgb(0 0 0 / 0.55);
+    }
+
+    /* Light lettering suits every frame, evening sky and night alike. */
+    .site-header[data-state="hero"] {
+      color: var(--color-page);
+      --focus-ring: var(--color-page);
+
+      .header-ink {
+        text-shadow:
+          0 0 3px rgb(0 0 0 / 0.6),
+          0 0 12px rgb(0 0 0 / 0.4);
+      }
+    }
+  }
+
+  .site-header[data-state="solid"] {
+    background-color: var(--color-paper);
+    border-color: var(--color-gold);
+    box-shadow: 0 10px 30px -20px var(--color-teal);
+
+    .header-bar {
+      height: var(--header-height);
+    }
+
+    .header-ink {
+      text-shadow: none;
+    }
+  }
+
+  /* Without JavaScript the state cannot change, so stay readable. */
+  @media (scripting: none) {
+    .site-header {
+      background-color: var(--color-paper);
+    }
+
+    .site-header[data-state] .header-logo {
+      color: var(--color-ink);
+      text-shadow: none;
+    }
+  }
+
+}
+
+/*
+ * Cinematic hero. Kept here: the Turbopack Tailwind rule matches every *.css
+ * file, so CSS Modules are not scoped in this project.
+ */
+@layer components {
+  /*
+   * The frame box is always exactly 16:9, so the building is never stretched.
+   * The still and the canvas both fill it.
+   */
+  .hero-stage {
+    container-type: size;
+    background: var(--color-surface);
+  }
+
+  /* Wide screens: fill the screen, but never crop the sides into the building. */
+  .hero-frame {
+    --width: min(max(100cqw, 177.78cqh), 121cqw);
+    --height: calc(var(--width) * 0.5625);
+    /* Leans left, so the building keeps clear of the lettering when the screen is not 16:9. */
+    --lean: 0.3;
+    position: absolute;
+    width: var(--width);
+    height: var(--height);
+    left: calc((100cqw - var(--width)) * var(--lean));
+    /* Fills the screen. Only about an inch (96px) is lost at the bottom; the rest of any excess is taken from the sky, up to a limit that keeps the roofline. */
+    top: max(100cqh - var(--height), min(0px, 100cqh - var(--height) + 96px), var(--height) * -0.07);
+  }
+
+  /* Squarer screens crop the sides more, so share it evenly. */
+  @media (max-aspect-ratio: 3/2) {
+    .hero-frame {
+      --lean: 0.5;
+    }
+  }
+
+  /*
+   * Left editorial block, over the open sky. Dark lettering on the evening sky,
+   * switching to light when the sky darkens (the hero sets data-night).
+   */
+  .hero-title {
+    position: absolute;
+    top: 40cqh;
+    left: 6.5cqw;
+    width: min(32rem, 40cqw);
+    translate: 0 -50%;
+    color: var(--color-ink);
+    transition: color 0.6s;
+  }
+
+  .hero-stage[data-night] .hero-title {
+    color: var(--color-page);
+  }
+
+  /*
+   * drop-shadow on the outer elements, not text-shadow: the reveal masks would
+   * clip a text shadow into visible boxes.
+   */
+  .hero-title h1,
+  .hero-title p {
+    /* A pale glow keeps dark lettering clear where it meets the building. */
+    filter: drop-shadow(0 0 10px rgb(255 255 255 / 0.4));
+  }
+
+  .hero-title p {
+    font-weight: 500;
+  }
+
+  .hero-stage[data-night] .hero-title h1,
+  .hero-stage[data-night] .hero-title p {
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
+  }
+
+  /* Emerald by day, champagne at night. */
+  .hero-accent {
+    color: color-mix(in srgb, var(--color-teal) 78%, var(--color-slate));
+    font-style: italic;
+    transition: color 0.6s;
+  }
+
+  .hero-stage[data-night] .hero-accent {
+    color: var(--color-highlight);
+  }
+
+  /* The reduced-motion still is the night view. */
+  @media (prefers-reduced-motion: reduce) {
+    .hero-title {
+      color: var(--color-page);
+    }
+
+    .hero-accent {
+      color: var(--color-highlight);
+    }
+  }
+
+  .hero-scroll {
+    position: absolute;
+    /* Stays on the picture when a strip of the surface shows below it. */
+    bottom: calc(max(0px, 100cqh - min(max(100cqw, 177.78cqh), 121cqw) * 0.5625) + 1.5rem);
+    left: 6.5cqw;
+    color: var(--color-page);
+    filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.8)) drop-shadow(0 0 12px rgb(0 0 0 / 0.6));
+  }
+
+  .hero-disclaimer {
+    position: absolute;
+    right: 6.5cqw;
+    bottom: calc(max(0px, 100cqh - min(max(100cqw, 177.78cqh), 121cqw) * 0.5625) + 1.5rem);
+    color: var(--color-page);
+    filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.85)) drop-shadow(0 0 10px rgb(0 0 0 / 0.65));
+  }
+
+  /* No room for it on very short screens. */
+  @media (max-height: 36rem) {
+    .hero-scroll {
+      display: none;
+    }
+  }
+
+  /* Portrait and near-square: the whole building as a band, lettering clear of it. */
+  @media (max-aspect-ratio: 13/10) {
+    .hero-stage {
+      background: var(--color-surface);
+    }
+
+    .hero-frame {
+      --width: 100cqw;
+      top: max(5.5rem, 36cqh - var(--height) / 2);
+    }
+
+    /* Dark lettering on the light surface at night too. */
+    .hero-stage[data-night] .hero-title {
+      color: var(--color-ink);
+    }
+
+    .hero-stage[data-night] .hero-title h1,
+    .hero-stage[data-night] .hero-title p {
+      filter: none;
+    }
+
+    .hero-accent,
+    .hero-stage[data-night] .hero-accent {
+      color: var(--color-accent-strong);
+    }
+
+    .hero-scroll {
+      bottom: 1.5rem;
+      color: var(--color-ink);
+      filter: none;
+    }
+
+    /* Just under the picture, on the right. */
+    .hero-disclaimer {
+      top: calc(max(5.5rem, 36cqh - 28.125cqw) + 56.25cqw + 0.5rem);
+      right: 0.75rem;
+      bottom: auto;
+      color: var(--color-ink-muted);
+      filter: none;
+    }
+
+    /* The text sits on the light surface here, just below the picture. */
+    .hero-title {
+      top: calc(max(5.5rem, 36cqh - 28.125cqw) + 56.25cqw + 2rem);
+      left: 6.5cqw;
+      width: 87cqw;
+      max-width: 36rem;
+      translate: none;
+      color: var(--color-ink);
+
+      h1 {
+        filter: none;
+      }
+
+      p {
+        font-weight: 400;
+        filter: none;
+      }
+
+      p:first-child {
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+/*
+ * Cinematic gallery. Its own darker palette, scoped to this section (and to the
+ * full-screen viewer inside it); the engine reads the --cinema-* values.
+ */
+@layer components {
+  .project,
+  .amenities,
+  .location,
+  .cinema,
+  .cinema [data-tone="dark"],
+  .amenities [data-tone="dark"] {
+    --cinema-teal: var(--color-teal);
+    --cinema-emerald: #1f5b4d;
+    --cinema-edge: var(--color-gold);
+    --cinema-ivory: var(--color-bone);
+    --cinema-trim: var(--color-gold);
+    /* The gallery stage: deep charcoal, with emerald only as a glow. */
+    --cinema-night: color-mix(in srgb, var(--color-charcoal) 78%, black);
+  }
+
+  .cinema,
+  .cinema [data-tone="dark"] {
+    --color-ink: var(--cinema-night);
+    --color-page: var(--cinema-ivory);
+    --color-surface: var(--cinema-ivory);
+    --color-line: var(--cinema-ivory);
+    --color-accent: var(--cinema-trim);
+    --color-accent-strong: var(--cinema-trim);
+    --color-highlight: var(--cinema-trim);
+    --focus-ring: var(--cinema-trim);
+  }
+
+  /* Captions and the closing statement sit on a dark veil inside the light Amenities section. */
+  .amenities [data-tone="dark"] {
+    --color-ink: var(--color-night);
+    --color-page: var(--cinema-ivory);
+    --color-surface: var(--cinema-ivory);
+    --color-line: var(--cinema-ivory);
+    --color-accent: var(--cinema-trim);
+    --color-accent-strong: var(--cinema-trim);
+    --color-highlight: var(--cinema-trim);
+    --focus-ring: var(--cinema-trim);
+  }
+
+  .cinema {
+    color: var(--cinema-ivory);
+    background: var(--cinema-night);
+
+    /* Near-black on the left, teal light behind the photograph, a warm floor. */
+    .sticky {
+      isolation: isolate;
+      background:
+        linear-gradient(to top, color-mix(in srgb, var(--cinema-edge) 12%, transparent), transparent 30%),
+        radial-gradient(ellipse 55% 70% at 58% 44%, color-mix(in srgb, var(--cinema-teal) 85%, transparent), transparent 75%),
+        var(--cinema-night);
+    }
+  }
+
+  /* Scenery on wide screens only; narrow ones keep the photograph uncrowded. */
+  .cinema-backdrop {
+    display: none;
+
+    @media (min-width: 48rem) and (min-aspect-ratio: 11/10) {
+      display: block;
+      position: absolute;
+      inset: 0 0 0 58%;
+      opacity: 0.7;
+      mask-image: linear-gradient(to right, transparent, black 55%);
+    }
+
+    /* Vertical flutes, as if seen through ribbed glass. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(
+          100deg,
+          transparent 0 3.4rem,
+          color-mix(in srgb, var(--cinema-ivory) 16%, transparent) 3.45rem,
+          color-mix(in srgb, var(--cinema-night) 55%, transparent) 3.6rem,
+          transparent 4.6rem
+        ),
+        linear-gradient(to top, var(--cinema-night), transparent 45%);
+    }
+  }
+
+  .cinema-top {
+    text-shadow:
+      0 0 4px var(--cinema-night),
+      0 0 12px var(--cinema-night);
+  }
+
+  .cinema-controls {
+    background: linear-gradient(to top, var(--cinema-night) 62%, transparent);
+  }
+
+  /* The progress line is also the direct image selector: thin to look at, 44px to touch. */
+  .cinema-range {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    appearance: none;
+    background: linear-gradient(
+        to right,
+        var(--cinema-edge) var(--progress),
+        color-mix(in srgb, var(--cinema-ivory) 25%, transparent) var(--progress)
+      )
+      center / 100% 2px no-repeat;
+    cursor: pointer;
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 2px;
+      height: 0.875rem;
+      background: var(--cinema-trim);
+    }
+
+    &::-moz-range-thumb {
+      width: 2px;
+      height: 0.875rem;
+      border: 0;
+      border-radius: 0;
+      background: var(--cinema-trim);
+    }
+  }
+}
+
+/*
+ * The light chapters around the gallery, each with its own identity:
+ * Project: ivory and sand, terracotta as the second voice.
+ * Amenities: warm sand with terracotta and emerald.
+ * Location: ivory with slate roads and terracotta markers; only the project is emerald.
+ */
+@layer components {
+  .project,
+  .amenities,
+  .location {
+    --color-ink: var(--color-teal);
+    --color-page: var(--color-bone);
+    --color-accent: var(--color-gold);
+    /* Terracotta, darkened for small lettering. */
+    --color-accent-strong: var(--color-terracotta-text);
+    --color-highlight: var(--color-gold);
+    --focus-ring: var(--color-teal);
+    color: var(--color-teal);
+  }
+
+  .project {
+    background: var(--color-paper);
+  }
+
+  .amenities {
+    --amen-bg: var(--color-paper);
+    background: var(--amen-bg);
+  }
+
+  .location {
+    --loc-paper: var(--color-paper);
+    /* Lettering on filled map icons keeps its original ivory. */
+    --loc-icon-ink: color-mix(in srgb, var(--color-bone) 80%, var(--color-blush));
+    --loc-emerald: var(--color-teal);
+    --loc-terracotta: var(--color-terracotta);
+    --loc-terracotta-deep: color-mix(in srgb, var(--color-terracotta) 74%, var(--color-charcoal));
+    --loc-gold: var(--color-gold);
+    --loc-gold-light: color-mix(in srgb, var(--color-gold) 60%, white);
+    --loc-slate: var(--color-slate);
+    --loc-sage: var(--color-sage);
+    --loc-label: var(--color-charcoal);
+    background:
+      radial-gradient(40rem 28rem at 4% 96%, color-mix(in srgb, var(--color-slate) 12%, transparent), transparent 70%),
+      var(--color-paper);
+  }
+
+  .loc-title {
+    color: var(--color-teal);
+  }
+
+  .loc-title em {
+    background: linear-gradient(100deg, var(--loc-terracotta), var(--loc-terracotta-deep));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-right: 0.06em;
+  }
+
+  /* Map: a porcelain sheet with tinted distance zones, soft road corridors, champagne rules and an emerald project. */
+  .location-map {
+    --lm-ink: color-mix(in srgb, var(--loc-slate) 70%, var(--loc-emerald));
+    border: 1px solid color-mix(in srgb, var(--loc-gold) 75%, transparent);
+    background: var(--loc-paper);
+    box-shadow:
+      0 40px 70px -48px color-mix(in srgb, var(--loc-emerald) 70%, transparent),
+      0 2px 0 0 color-mix(in srgb, var(--loc-gold-light) 60%, transparent) inset;
+  }
+
+  /* An inner champagne keyline, as on a framed print. */
+  .lm-frame {
+    position: absolute;
+    inset: 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--loc-gold) 45%, transparent);
+    pointer-events: none;
+  }
+
+  .lm-paper { fill: var(--loc-paper); }
+  .lm-grid-line { stroke: color-mix(in srgb, var(--loc-gold) 20%, transparent); }
+  .lm-stop-glow { stop-color: color-mix(in srgb, var(--loc-sage) 55%, var(--loc-paper)); }
+  .lm-stop-edge { stop-color: var(--loc-emerald); }
+  .lm-stop-gold { stop-color: var(--loc-gold); }
+  .lm-shadow-soft { flood-color: var(--loc-emerald); flood-opacity: 0.22; }
+  .lm-shadow-deep { flood-color: var(--loc-emerald); flood-opacity: 0.38; }
+
+  .lm-corridor-major { stroke: color-mix(in srgb, var(--loc-slate) 17%, transparent); }
+  .lm-corridor-minor { stroke: color-mix(in srgb, var(--loc-sage) 22%, transparent); }
+
+  .lm-road-major {
+    stroke: color-mix(in srgb, var(--loc-slate) 90%, var(--loc-label));
+  }
+
+  .lm-road-minor {
+    stroke: color-mix(in srgb, var(--loc-sage) 85%, var(--loc-slate));
+  }
+
+  .lm-roadname {
+    fill: color-mix(in srgb, var(--loc-slate) 55%, var(--loc-label));
+    paint-order: stroke;
+    stroke: var(--loc-paper);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+
+  .lm-zone { fill: color-mix(in srgb, var(--loc-sage) 16%, transparent); }
+  .lm-ring { stroke: color-mix(in srgb, var(--loc-gold) 90%, var(--loc-label)); }
+  .lm-spoke { stroke: color-mix(in srgb, var(--loc-gold) 70%, transparent); }
+
+  .lm-pill {
+    fill: var(--loc-paper);
+    stroke: var(--loc-gold);
+    stroke-width: 1.2;
+  }
+
+  .lm-pill-text,
+  .lm-north-n {
+    fill: var(--loc-label);
+    font-family: var(--font-sans, sans-serif);
+  }
+
+  .lm-north { fill: var(--loc-emerald); }
+  .lm-north-s { fill: color-mix(in srgb, var(--loc-gold) 60%, transparent); }
+  .lm-compass-ring { stroke: var(--loc-gold); }
+
+  .lm-hit { fill: transparent; }
+
+  /* Each category has its own colour, matching its chip in the list. */
+  .lm {
+    --mk: var(--loc-emerald);
+    --mk-ink: var(--loc-icon-ink);
+  }
+
+  .lm[data-group='healthcare'] { --mk: var(--loc-terracotta); }
+
+  .lm[data-group='shopping'] {
+    --mk: color-mix(in srgb, var(--loc-gold) 78%, var(--loc-label));
+    --mk-ink: var(--loc-emerald);
+  }
+
+  .lm[data-group='leisure'] { --mk: color-mix(in srgb, var(--color-moss) 70%, var(--loc-emerald)); }
+
+  .lm[data-group='connectivity'] { --mk: color-mix(in srgb, var(--loc-slate) 62%, var(--loc-emerald)); }
+
+  .lm-marker {
+    fill: var(--loc-paper);
+    stroke: var(--mk);
+    stroke-width: 3;
+    transition: fill 0.25s;
+  }
+
+  .lm-marker-inner {
+    stroke: color-mix(in srgb, var(--mk) 28%, transparent);
+    transition: stroke 0.25s;
+  }
+
+  .lm-icon {
+    color: var(--mk);
+    transition: color 0.25s;
+  }
+
+  .lm-pin {
+    transition: scale 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .lm {
+    cursor: pointer;
+    outline: none;
+
+    &:hover .lm-pin,
+    &:focus-visible .lm-pin {
+      scale: 1.14;
+    }
+
+    &:hover .lm-marker,
+    &:focus-visible .lm-marker {
+      fill: var(--mk);
+    }
+
+    &:hover .lm-icon,
+    &:focus-visible .lm-icon {
+      color: var(--mk-ink);
+    }
+
+    &:focus-visible .lm-marker {
+      stroke: var(--loc-label);
+      stroke-width: 5;
+    }
+  }
+
+  /* Destinations of the open category turn solid. */
+  .location:has(details[data-group='education'][open]) .lm[data-group='education'] .lm-marker,
+  .location:has(details[data-group='healthcare'][open]) .lm[data-group='healthcare'] .lm-marker,
+  .location:has(details[data-group='shopping'][open]) .lm[data-group='shopping'] .lm-marker,
+  .location:has(details[data-group='leisure'][open]) .lm[data-group='leisure'] .lm-marker,
+  .location:has(details[data-group='connectivity'][open]) .lm[data-group='connectivity'] .lm-marker {
+    fill: var(--mk);
+  }
+
+  .location:has(details[data-group='education'][open]) .lm[data-group='education'] .lm-icon,
+  .location:has(details[data-group='healthcare'][open]) .lm[data-group='healthcare'] .lm-icon,
+  .location:has(details[data-group='shopping'][open]) .lm[data-group='shopping'] .lm-icon,
+  .location:has(details[data-group='leisure'][open]) .lm[data-group='leisure'] .lm-icon,
+  .location:has(details[data-group='connectivity'][open]) .lm[data-group='connectivity'] .lm-icon {
+    color: var(--mk-ink);
+  }
+
+  .lm-project {
+    fill: var(--loc-emerald);
+    stroke: var(--loc-gold);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+
+  .lm-pin-ring { stroke: color-mix(in srgb, var(--loc-gold) 80%, transparent); }
+  .lm-plaque-line { stroke: color-mix(in srgb, var(--loc-gold) 70%, transparent); }
+
+  .lm-pulse {
+    fill: color-mix(in srgb, var(--loc-gold) 28%, transparent);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lm-pulse {
+      animation: lm-pulse 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+  }
+
+  @keyframes lm-pulse {
+    0% { transform: scale(0.8); opacity: 0.9; }
+    70%, 100% { transform: scale(2); opacity: 0; }
+  }
+
+  .lm-glyph { fill: var(--loc-icon-ink); }
+
+  .lm-plaque-name {
+    fill: var(--loc-icon-ink);
+    font-family: var(--font-display, serif);
+  }
+
+  .lm-plaque-sub {
+    fill: var(--loc-gold-light);
+    font-family: var(--font-sans, sans-serif);
+  }
+
+  /* Destination labels: charcoal lettering with a porcelain halo, so the map shows through. */
+  .lm-name,
+  .lm-km {
+    paint-order: stroke;
+    stroke: var(--loc-paper);
+    stroke-width: 7;
+    stroke-linejoin: round;
+  }
+
+  .lm-name {
+    fill: var(--loc-label);
+    font-family: var(--font-display, serif);
+  }
+
+  .lm-km {
+    fill: var(--loc-terracotta-deep);
+    font-family: var(--font-sans, sans-serif);
+  }
+
+  /* Accordion: native <details>, one open at a time through the shared name. */
+  /* Each category has its own pairing of emerald, terracotta and champagne. */
+  .loc-chip {
+    --chip-bg: var(--loc-emerald);
+    --chip-fg: var(--color-bone);
+    background: var(--chip-bg);
+    color: var(--chip-fg);
+    box-shadow: inset 0 0 0 1.5px var(--chip-ring, transparent);
+  }
+
+  .loc-chip[data-group='healthcare'] {
+    --chip-bg: var(--loc-terracotta);
+  }
+
+  .loc-chip[data-group='shopping'] {
+    --chip-bg: var(--loc-gold);
+    --chip-fg: var(--loc-emerald);
+  }
+
+  .loc-chip[data-group='leisure'] {
+    --chip-bg: transparent;
+    --chip-fg: var(--loc-emerald);
+    --chip-ring: var(--loc-emerald);
+  }
+
+  .loc-chip[data-group='connectivity'] {
+    --chip-bg: transparent;
+    --chip-fg: var(--loc-terracotta-deep);
+    --chip-ring: var(--loc-terracotta);
+  }
+
+  .loc-km {
+    background: color-mix(in srgb, var(--color-sage) 22%, var(--color-paper));
+    color: var(--loc-label);
+  }
+
+  .loc-label {
+    color: color-mix(in srgb, var(--loc-emerald) 82%, var(--loc-label));
+  }
+
+  .loc-group[open] > summary .loc-label {
+    color: var(--loc-emerald);
+  }
+
+  .loc-group {
+    border-bottom: 1px solid var(--loc-gold);
+
+    > summary {
+      list-style: none;
+    }
+
+    > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .loc-chevron {
+      transition: rotate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    &[open] .loc-chevron {
+      rotate: 180deg;
+    }
+  }
+
+  .loc-row {
+    border-top: 1px solid color-mix(in srgb, var(--loc-gold) 45%, transparent);
+
+    &:hover .loc-name {
+      text-decoration: underline;
+      text-decoration-color: var(--loc-gold);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.25em;
+    }
+  }
+
+  .loc-cta {
+    background: var(--loc-emerald);
+    color: var(--color-bone);
+    border: 1px solid var(--loc-gold);
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+
+    &:hover {
+      background: var(--loc-gold);
+      color: var(--loc-emerald);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) {
+      .loc-group {
+        interpolate-size: allow-keywords;
+
+        &::details-content {
+          block-size: 0;
+          overflow: clip;
+          transition:
+            block-size 0.3s ease,
+            content-visibility 0.3s allow-discrete;
+        }
+
+        &[open]::details-content {
+          block-size: auto;
+        }
+      }
+    }
+  }
+
+  /* A second champagne frame, offset behind the photograph. */
+  .project-outline {
+    position: absolute;
+    inset: 0;
+    translate: 0.75rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--color-terracotta) 75%, var(--color-gold));
+  }
+}
+
+/* Project: the panel and photograph. */
+@layer components {
+  .project-card {
+    background: color-mix(in srgb, var(--color-teal) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 24px 40px -24px var(--color-teal);
+  }
+
+  .project-photo img {
+    transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .project-photo:hover img {
+      transform: scale(1.03);
+    }
+  }
+
+  .project-panel {
+    background: linear-gradient(160deg, var(--color-paper), color-mix(in srgb, var(--color-sage) 14%, var(--color-paper)));
+    border: 1px solid color-mix(in srgb, var(--color-gold) 30%, var(--cinema-ivory));
+    box-shadow: 0 40px 60px -40px var(--color-teal);
+  }
+
+  .project-stats > div + div {
+    border-left: 1px solid color-mix(in srgb, var(--color-gold) 50%, transparent);
+  }
+}
+
+/*
+ * Amenities: "The 11th Floor". Natural stack by default (mobile, tablet, reduced
+ * motion, no JavaScript); `[data-cine]` turns it into a sticky scroll-driven stage.
+ * Unlayered on purpose: the stage must win over the Tailwind utilities on the markup.
+ */
+.amen-track {
+  padding: 4rem 0 4.5rem;
+}
+
+.amen-stage {
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  background: var(--amen-bg);
+}
+
+@media (min-width: 40rem) {
+  .amen-stage {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .amen-track {
+    padding: 6rem 0 6.5rem;
+  }
+
+  .amen-stage {
+    padding-inline: 3rem;
+  }
+}
+
+.amen-giant {
+  margin-top: 1.5rem;
+  font-size: clamp(4.5rem, 24vw, 9rem);
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  line-height: 0.84;
+  letter-spacing: -0.02em;
+}
+
+.amen-line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.04em;
+}
+
+.amen-line > span {
+  display: block;
+}
+
+.amen-solid {
+  color: var(--color-ink);
+}
+
+.amen-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-terracotta);
+}
+
+@media (min-width: 40rem) {
+  .amen-giant {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.28em;
+    font-size: clamp(5.5rem, 13vw, 14rem);
+    white-space: nowrap;
+  }
+}
+
+.amen-lede {
+  margin-top: 2rem;
+}
+
+@media (min-width: 64rem) {
+  .amen-intro {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .amen-lede {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    column-gap: 4rem;
+    align-items: end;
+  }
+
+  .amen-lede > h2 {
+    grid-row: span 2;
+  }
+}
+
+.amen-cat {
+  display: grid;
+  gap: 1.75rem;
+  margin-top: 4.5rem;
+}
+
+@media (min-width: 64rem) {
+  .amen-cat {
+    grid-template-columns: 4fr 8fr;
+    gap: 3.5rem;
+    align-items: start;
+    margin-top: 6rem;
+  }
+
+  .amen-cat:nth-child(even) {
+    grid-template-columns: 8fr 4fr;
+  }
+
+  .amen-cat:nth-child(even) .amen-info {
+    order: 2;
+  }
+
+  .amen-info {
+    position: sticky;
+    top: 7rem;
+  }
+}
+
+.amen-feats {
+  display: none;
+}
+
+.amen-cap {
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-night) 90%, transparent), transparent);
+}
+
+.amen-img {
+  transition: transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .amen-shot:hover .amen-img {
+    transform: scale(1.05);
+  }
+}
+
+.amen-close {
+  margin-top: 4rem;
+  padding: 2.75rem 1.5rem;
+  background: linear-gradient(120deg, var(--color-teal), var(--color-night));
+}
+
+.amen-nav {
+  display: none;
+}
+
+/* ---- The stage (wide screens, motion allowed) ---- */
+.amen[data-cine] .amen-track {
+  height: 720svh;
+  padding: 0;
+}
+
+.amen[data-cine] .amen-stage {
+  --pad: max(3rem, calc((100% - 90rem) / 2 + 3rem));
+  position: sticky;
+  top: var(--header-height);
+  height: calc(100svh - var(--header-height));
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.amen[data-cine] .amen-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1.5rem, 4svh, 3rem);
+  padding-inline: var(--pad);
+}
+
+.amen[data-cine] .amen-giant {
+  margin: 0;
+  font-size: min(13vw, 34svh, 14rem);
+}
+
+.amen[data-cine] .amen-lede {
+  margin: 0;
+}
+
+.amen[data-cine] .amen-cats {
+  position: absolute;
+  inset: 0;
+}
+
+.amen[data-cine] .amen-cat {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+}
+
+.amen[data-cine] .amen-info {
+  position: absolute;
+  left: var(--pad);
+  top: 0;
+  bottom: 6rem;
+  width: min(30rem, 38%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.amen[data-cine] .amen-feats {
+  display: block;
+}
+
+.amen[data-cine] .amen-shots {
+  position: absolute;
+  top: 3svh;
+  bottom: 3svh;
+  left: 50%;
+  right: 0;
+  display: block;
+}
+
+.amen[data-cine] .amen-shot {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  grid-column: auto;
+}
+
+.amen[data-cine] .amen-cap > span:not(:last-child) {
+  display: none;
+}
+
+.amen[data-cine] .amen-close {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0 var(--pad) 9svh;
+  pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-night) 92%, transparent), transparent 62%);
+}
+
+.amen[data-cine] .amen-nav {
+  position: absolute;
+  left: var(--pad);
+  bottom: 3svh;
+  z-index: 5;
+  display: flex;
+  gap: 1.5rem;
+}
+
+.amen-navbtn {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 2px solid transparent;
+  color: var(--color-accent-strong);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.3s,
+    border-color 0.3s;
+}
+
+.amen-navbtn[aria-current="true"] {
+  color: var(--color-ink);
+  border-color: var(--color-terracotta);
+}
+
+@media (hover: hover) {
+  .amen-navbtn:hover {
+    color: var(--color-ink);
+  }
+}
+
+/* Enquire: dark emerald over the night render, solid behind the text and fading toward the building. */
+.enq-veil {
+  --enq-deep: color-mix(in srgb, var(--color-teal) 74%, black);
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--enq-deep) 94%, transparent), color-mix(in srgb, var(--enq-deep) 40%, transparent) 55%, transparent 85%),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-teal) 55%, transparent), color-mix(in srgb, var(--color-teal) 10%, transparent));
+}
+
+@media (min-width: 48rem) {
+  .enq-veil {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--enq-deep) 96%, transparent) 0%,
+      color-mix(in srgb, var(--enq-deep) 90%, transparent) 34%,
+      color-mix(in srgb, var(--color-teal) 62%, transparent) 50%,
+      color-mix(in srgb, var(--color-teal) 14%, transparent) 72%,
+      color-mix(in srgb, var(--color-teal) 4%, transparent) 100%
+    );
+  }
+}
+
+.enq-copy {
+  text-shadow: 0 1px 14px color-mix(in srgb, var(--enq-deep) 85%, transparent);
+}
+
+/* The Enquire Now button: deep emerald, ivory lettering, a clear ivory edge; a little lighter on hover. */
+.enq-button {
+  background: var(--color-teal);
+  color: var(--color-bone);
+  border: 1.5px solid color-mix(in srgb, var(--color-bone) 72%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--enq-deep) 70%, transparent);
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+
+.enq-button:hover,
+.enq-button:active {
+  background: color-mix(in srgb, var(--color-teal) 80%, white);
+  border-color: var(--color-bone);
+}
+
+/* Footer: champagne rule, outlined wordmark and quiet link motion. */
+@layer components {
+  .footer-rule {
+    background: linear-gradient(90deg, transparent, var(--color-gold) 20%, var(--color-gold) 80%, transparent);
+  }
+
+  .footer-cta {
+    border: 1px solid var(--color-gold);
+    color: var(--color-bone);
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+
+    &:hover {
+      background: var(--color-gold);
+      color: var(--color-teal);
+    }
+  }
+
+  .footer-link {
+    transition: color 0.25s;
+
+    &:hover {
+      color: var(--color-gold);
+    }
+  }
+
+  .footer-arrow {
+    transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .footer-link:hover .footer-arrow {
+    translate: 0.35rem 0;
+  }
 }
