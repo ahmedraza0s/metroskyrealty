@@ -531,33 +531,31 @@
 
   /*
    * One fixed composition for the whole sequence; only the light changes. The towers
-   * run from 15.6% to 93.4% of the frame. The right tower is kept whole and the far
-   * left end runs off the screen. Still exactly 16:9.
+   * run from 15.6% to 93.4% of the frame. The middle towers are held at the centre of the
+   * screen and both ends run off it. Still exactly 16:9.
    */
   .hero-frame {
     --width: var(--frame);
     --height: calc(var(--width) * 0.5625);
     top: auto;
     bottom: var(--toolbar);
-    left: calc(99cqw - var(--width) * 0.934);
+    left: calc(50cqw - var(--width) * 0.56);
     mask-image: linear-gradient(to bottom, transparent, black 15%);
   }
 
   .hero-stage .hero-title,
   .hero-stage[data-night] .hero-title {
     z-index: 1;
-    /* Sits just above the roofline. */
-    top: auto;
-    /* Very short screens: the text overlaps the towers rather than slide under the navigation. */
-    bottom: min(var(--toolbar) + var(--frame) * 0.469 + 1rem, 100cqh - 21.5rem);
+    /* Centred in the sky between the navigation and the roofline, so neither gap grows alone. */
+    top: calc((4.5rem + 100cqh - var(--toolbar) - var(--frame) * 0.469) / 2);
     left: 6.5cqw;
     width: 87cqw;
     max-width: 36rem;
-    translate: none;
+    translate: 0 -50%;
     color: var(--color-page);
 
     h1 {
-      font-size: clamp(2.75rem, min(13.5cqw, 8.4cqh), 5rem);
+      font-size: clamp(2.375rem, min(11.6cqw, 7.3cqh), 4.5rem);
       line-height: 1.02;
       filter: drop-shadow(0 2px 14px rgb(0 0 0 / 0.45));
     }

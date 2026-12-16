@@ -61,20 +61,20 @@ export function Introduction() {
                 </p>
               </Reveal>
 
-              {/* Set off to one side and run to the screen edge, so it reads as a detail rather than a second hero. */}
+              {/* Edge to edge on phones, at the photograph's own proportion, so nothing is cropped. */}
               <figure className="mt-8 w-full lg:hidden">
-                <div className="-mr-6 ml-10 sm:-mr-10 sm:ml-28">
-                  <div className="relative aspect-[4/5] overflow-hidden sm:aspect-[4/3]">
+                <div className="-mx-6 sm:mx-0">
+                  <div className="relative aspect-[1672/941] overflow-hidden">
                     <Image
                       src={detail.image}
                       alt={detail.alt}
                       fill
-                      sizes="(min-width: 64rem) 1px, (min-width: 40rem) 900px, 180vw"
+                      sizes="(min-width: 64rem) 1px, (min-width: 40rem) 36rem, 100vw"
                       quality={90}
-                      className="object-cover object-[52%_50%]"
+                      className="object-cover"
                     />
                   </div>
-                  <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 pr-6 text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-ink-muted">
+                  <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-3 text-[0.625rem] sm:px-0 font-semibold uppercase tracking-[0.2em] text-ink-muted">
                     <span className="flex items-center gap-3 text-accent-strong">
                       <span aria-hidden="true" className="h-px w-8 bg-highlight" />
                       {detail.label}

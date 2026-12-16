@@ -49,15 +49,19 @@ const LEAN = -0.07;
 const TOP_SPACE = 44;
 const BOTTOM_SPACE = [96, 168] as const;
 /** Share of the stage width the held photograph takes (wide, narrow). */
-const FILL = [0.66, 0.82] as const;
-/** A portrait screen has height to spare, so its frames are spaced further down the helix. */
-const PHONE_FALL = 4.8;
+const FILL = [0.66, 0.93] as const;
+/**
+ * A portrait screen shows little either side of the held frame, so there the helix
+ * turns less per photograph: the neighbours stay in view and read as one linked chain.
+ */
+const PHONE_TURN = 0.78;
+const PHONE_FALL = 3.2;
 /** How far right the held frame is nudged on phones, to sit centred despite its resting turn. */
 const PHONE_SHIFT = 0.034;
 /** The last photograph has nothing below it, so it settles lower on phones. */
 const PHONE_SETTLE = 0.12;
 /** Below desktop width, a very wide photograph is enlarged so it is not dwarfed; never cropped. */
-const WIDE_PHOTO = { from: 1.9, limit: 1.14 };
+const WIDE_PHOTO = { from: 1.9, limit: 1.14, phoneLimit: 1.04 };
 /**
  * Enlarges the finished picture evenly (wide, narrow): perspective, overlaps and
  * motion are unchanged. Phones stay at 1: any larger and the frame meets the edge.
@@ -129,7 +133,9 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
   const night = emerald.clone().multiplyScalar(0.16);
 
   // Decided once: the frames and ribbons are built to this spacing.
-  const fall = host.clientWidth < 768 ? PHONE_FALL : FALL;
+  const phoneStage = host.clientWidth < 768;
+  const fall = phoneStage ? PHONE_FALL : FALL;
+  const turn = phoneStage ? PHONE_TURN : TURN;
   const compactStage = host.clientWidth < DESKTOP;
 
   const scene = new Scene();
@@ -161,7 +167,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
   const materials: Material[] = [glass, edge, rod];
 
   const buildFrame = (tile: Tile, aspect: number) => {
-    if (compactStage) tile.frame.scale.setScalar(clamp(aspect / WIDE_PHOTO.from, 1, WIDE_PHOTO.limit));
+    if (compactStage) tile.frame.scale.setScalar(clamp(aspect / WIDE_PHOTO.from, 1, phoneStage ? WIDE_PHOTO.phoneLimit : WIDE_PHOTO.limit));
     const height = TILE_WIDTH / aspect;
     const slab = new ExtrudeGeometry(roundedRect(TILE_WIDTH + 0.22, height + 0.22, 0.1), {
       depth: 0.2,
@@ -182,7 +188,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
 
   const tiles: Tile[] = photos.map((_, index) => {
     const group = new Group();
-    const angle = index * TURN;
+    const angle = index * turn;
     group.position.set(Math.sin(angle) * RADIUS, -index * fall, Math.cos(angle) * RADIUS);
     group.rotation.y = angle;
     group.visible = false;
@@ -208,7 +214,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
     const rims: [Vector3[], Vector3[]] = [[], []];
     for (let row = 0; row <= rows; row++) {
       const t = from + (row / rows) * length;
-      const angle = t * TURN + phase;
+      const angle = t * turn + phase;
       // The band breathes and tips as it winds, which is what lets it catch light.
       const half = (height / 2) * (0.72 + 0.28 * Math.sin(t * 2.3 + phase));
       const tip = 0.35 * Math.sin(t * 1.7);
@@ -295,7 +301,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
 
   const layout = (position: number) => {
     const eased = withDwell(position);
-    helix.rotation.y = -eased * TURN + LEAN;
+    helix.rotation.y = -eased * turn + LEAN;
     camera.position.y = -eased * fall;
     frameView(clamp(eased - (photos.length - 2), 0, 1));
     glint.position.set(3, camera.position.y + 2.5, camera.position.z - 4);
