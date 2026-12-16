@@ -92,7 +92,7 @@ Source: the final hero video `src/media/Creating_architectural_lighting_…_224c
 
 `CinematicHero` pins a canvas and maps scroll to the frame; `src/lib/frame-sequence.ts` loads coarse-to-fine and keeps only nearby frames decoded. Reduced motion, data saver and no JavaScript get a still (night for reduced motion, evening otherwise). Hero lettering is dark on the evening sky and light from 50% of the scroll (`NIGHT_AT` = 0.47, where dark and light lettering have equal contrast on the new frames); the navigation is light throughout. Wide screens fill the viewport and lose at most about an inch at the bottom; portrait screens show the full width as a band. Nothing is stretched.
 
-Phones and portrait tablets (below 1024px) anchor an enlarged crop of the same frames to the foot of the screen, pan slowly along the towers, and set the lettering over the sky.
+Phones and portrait tablets (below 1024px) anchor the same frames to the foot of the screen at one fixed size, hold the stage with CSS `sticky` (no GSAP pin, no pan or zoom), and set the lettering over the sky above the roofline.
 
 Below 1024px the project introduction is text first (title, location, description) with an offset crop of the clubhouse, because the hero has just shown the towers. Desktop keeps the night view beside the panel.
 

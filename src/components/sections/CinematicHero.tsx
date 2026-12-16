@@ -7,6 +7,8 @@ import { createFrameSequence } from "@/lib/frame-sequence";
 import { gsap, MOTION_OK, ScrollTrigger } from "@/lib/gsap";
 
 const SMALL_SCREEN = "(max-width: 767px)";
+/** The stacked composition in globals.css: its stage is held by CSS `sticky`, so nothing moves it. */
+const STACKED = "(max-width: 63.99rem) and (max-aspect-ratio: 13/10)";
 /**
  * Scroll progress at which the sky behind the lettering is dark enough for light
  * lettering (measured on the frames: dark and light text have equal contrast here).
@@ -14,26 +16,30 @@ const SMALL_SCREEN = "(max-width: 767px)";
 const NIGHT_AT = 0.47;
 
 /**
- * Evening-to-night hero: a pinned canvas whose frame follows scroll position.
+ * Evening-to-night hero: a held canvas whose frame follows scroll position.
  * Without JavaScript, or with reduced motion, the CSS-selected still remains
  * and nothing is pinned.
  */
 export function CinematicHero() {
+  const trackRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
 
   useEffect(() => {
+    const track = trackRef.current;
     const pin = pinRef.current;
     const canvas = canvasRef.current;
-    if (!pin || !canvas) return;
+    if (!track || !pin || !canvas) return;
     // Respect data saver: keep the still rather than downloading the sequence.
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
 
     const mm = gsap.matchMedia();
-    mm.add({ motion: MOTION_OK, small: SMALL_SCREEN }, (context) => {
-      const { motion, small } = context.conditions as { motion: boolean; small: boolean };
+    mm.add({ motion: MOTION_OK, small: SMALL_SCREEN, stacked: STACKED }, (context) => {
+      const { motion, small, stacked } = context.conditions as { motion: boolean; small: boolean; stacked: boolean };
       if (!motion) return;
+      // Adds the scroll length for the sticky stage, before it is measured.
+      if (stacked) track.toggleAttribute("data-scrub", true);
 
       const set = small ? heroSequence.mobile : heroSequence.desktop;
       canvas.width = set.width;
@@ -47,15 +53,15 @@ export function CinematicHero() {
 
       const update = (self: ScrollTrigger) => {
         sequence.seek(Math.round(self.progress * (set.count - 1)));
-        // Read only by the portrait composition: the slow pan and the night sky.
+        // Read only by the portrait composition, for the night sky. The building never moves.
         pin.style.setProperty("--hero-progress", self.progress.toFixed(3));
         pin.toggleAttribute("data-night", self.progress >= NIGHT_AT);
       };
       const trigger = ScrollTrigger.create({
-        trigger: pin,
+        trigger: stacked ? track : pin,
         start: "top top",
-        end: small ? "+=220%" : "+=300%",
-        pin: true,
+        end: stacked ? () => `+=${track.offsetHeight - pin.offsetHeight}` : small ? "+=220%" : "+=300%",
+        pin: !stacked,
         // Measured before the triggers further down the page, which it pushes.
         refreshPriority: 1,
         onUpdate: update,
@@ -66,6 +72,7 @@ export function CinematicHero() {
 
       return () => {
         sequence.destroy();
+        track.removeAttribute("data-scrub");
         pin.removeAttribute("data-night");
         pin.style.removeProperty("--hero-progress");
         delete canvas.dataset.frame;
@@ -82,8 +89,8 @@ export function CinematicHero() {
   const loading = progress !== null && progress < 1;
 
   return (
-    <section aria-labelledby="hero-title">
-      {/* GSAP wraps the pinned element, so React keeps the section as its parent. */}
+    <section ref={trackRef} className="hero-track" aria-labelledby="hero-title">
+      {/* On wide screens GSAP wraps the pinned element, so React keeps the section as its parent. */}
       <div ref={pinRef} className="hero-stage relative h-svh min-h-120 overflow-hidden">
         <div className="hero-frame">
           <picture>

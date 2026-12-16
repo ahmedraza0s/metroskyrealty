@@ -482,9 +482,21 @@
  * wins over the utilities on the markup; wider screens never match.
  */
 @media (max-width: 63.99rem) and (max-aspect-ratio: 13/10) {
+  /*
+   * The large viewport height, so nothing moves or leaves a gap when the browser
+   * toolbar comes and goes. --toolbar is what that toolbar covers while it shows.
+   */
   .hero-stage {
+    --toolbar: calc(100lvh - 100svh);
+    /* The picture's width: larger on tall screens so the sky does not take over. The roofline is 0.469 of it. */
+    --frame: clamp(134cqw, 90cqh, 165cqw);
     --sky-scrim: color-mix(in srgb, var(--color-charcoal) 30%, #06101f);
-    background: linear-gradient(#34508a, #4869a6 45%, #5f7ab4);
+    height: 100lvh;
+    position: sticky;
+    top: 0;
+    background:
+      linear-gradient(to top, #141b0d calc(var(--toolbar) + 2px), transparent 0),
+      linear-gradient(#34508a, #4869a6 45%, #5f7ab4);
   }
 
   /* The night sky fades in with the scroll, matching the frames. */
@@ -508,27 +520,36 @@
       linear-gradient(
         to bottom,
         color-mix(in srgb, var(--sky-scrim) 78%, transparent),
-        color-mix(in srgb, var(--sky-scrim) 58%, transparent) 36%,
-        transparent 60%
+        color-mix(in srgb, var(--sky-scrim) 58%, transparent) calc(100% - var(--toolbar) - var(--frame) * 0.469 - 8rem),
+        transparent calc(100% - var(--toolbar) - var(--frame) * 0.425)
       );
   }
 
-  /* Still exactly 16:9, so the building is cropped but never distorted. */
+  .hero-track[data-scrub] {
+    height: 320lvh;
+  }
+
+  /*
+   * One fixed composition for the whole sequence; only the light changes. The towers
+   * run from 15.6% to 93.4% of the frame. The right tower is kept whole and the far
+   * left end runs off the screen. Still exactly 16:9.
+   */
   .hero-frame {
-    --height: max(66cqh, 56.25cqw);
-    --width: calc(var(--height) * 16 / 9);
-    /* The point of the picture held at the centre: a slow pan along the towers. */
-    --focus: calc(0.76 - var(--hero-progress, 0) * 0.16);
+    --width: var(--frame);
+    --height: calc(var(--width) * 0.5625);
     top: auto;
-    bottom: 0;
-    left: clamp(100cqw - var(--width), 50cqw - var(--width) * var(--focus), 0px);
-    mask-image: linear-gradient(to bottom, transparent, black 17%);
+    bottom: var(--toolbar);
+    left: calc(99cqw - var(--width) * 0.934);
+    mask-image: linear-gradient(to bottom, transparent, black 15%);
   }
 
   .hero-stage .hero-title,
   .hero-stage[data-night] .hero-title {
     z-index: 1;
-    top: clamp(5.5rem, 13cqh, 9rem);
+    /* Sits just above the roofline. */
+    top: auto;
+    /* Very short screens: the text overlaps the towers rather than slide under the navigation. */
+    bottom: min(var(--toolbar) + var(--frame) * 0.469 + 1rem, 100cqh - 21.5rem);
     left: 6.5cqw;
     width: 87cqw;
     max-width: 36rem;
@@ -550,8 +571,8 @@
       font-weight: 600;
     }
 
-    /* Each word is wiped and lifted into place behind its mask. */
-    h1 span > span {
+    /* Each word is wiped and lifted into place behind its mask. The mask itself stays still. */
+    h1 .animate-word-rise {
       transform-origin: left bottom;
       animation-name: hero-reveal;
       animation-duration: 1.7s;
@@ -567,7 +588,7 @@
   .hero-stage .hero-disclaimer {
     z-index: 1;
     top: auto;
-    bottom: 1.25rem;
+    bottom: calc(var(--toolbar) + 1.25rem);
     color: var(--color-page);
     filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.85));
   }
@@ -584,6 +605,60 @@
     .header-ink {
       text-shadow: 0 0 10px rgb(0 0 0 / 0.55);
     }
+  }
+}
+
+/*
+ * Gallery on phones and tablets: a full-height stage, larger controls that ride
+ * above the browser toolbar, and a soft hand-over to the page below.
+ */
+.cinema-exit {
+  display: none;
+}
+
+@media (max-width: 63.99rem) {
+  .cinema-track {
+    --stage: 100lvh;
+  }
+
+  .cinema-stage {
+    height: calc(100lvh - 4.5rem);
+  }
+
+  .cinema-top {
+    padding-bottom: 2rem;
+    background: linear-gradient(color-mix(in srgb, var(--color-ink) 90%, transparent) 40%, transparent);
+    font-size: 0.75rem;
+  }
+
+  .cinema-controls {
+    bottom: calc(100lvh - 100dvh);
+    gap: 0.5rem;
+  }
+
+  .cinema-caption {
+    font-size: 1.5rem;
+  }
+
+  .cinema-count {
+    font-size: 0.8125rem;
+  }
+
+  .cinema-button {
+    min-width: 3rem;
+    min-height: 3rem;
+    border-color: color-mix(in srgb, var(--color-highlight) 70%, transparent);
+    font-size: 0.875rem;
+
+    &[aria-label] {
+      font-size: 1.25rem;
+    }
+  }
+
+  .cinema-exit {
+    display: block;
+    height: 6rem;
+    background: linear-gradient(var(--cinema-night), var(--cinema-emerald) 35%, var(--cinema-ivory));
   }
 }
 

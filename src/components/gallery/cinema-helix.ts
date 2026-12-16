@@ -49,7 +49,21 @@ const LEAN = -0.07;
 const TOP_SPACE = 44;
 const BOTTOM_SPACE = [96, 168] as const;
 /** Share of the stage width the held photograph takes (wide, narrow). */
-const FILL = [0.66, 0.88] as const;
+const FILL = [0.66, 0.82] as const;
+/** A portrait screen has height to spare, so its frames are spaced further down the helix. */
+const PHONE_FALL = 4.8;
+/** How far right the held frame is nudged on phones, to sit centred despite its resting turn. */
+const PHONE_SHIFT = 0.034;
+/** The last photograph has nothing below it, so it settles lower on phones. */
+const PHONE_SETTLE = 0.12;
+/** Below desktop width, a very wide photograph is enlarged so it is not dwarfed; never cropped. */
+const WIDE_PHOTO = { from: 1.9, limit: 1.14 };
+/**
+ * Enlarges the finished picture evenly (wide, narrow): perspective, overlaps and
+ * motion are unchanged. Phones stay at 1: any larger and the frame meets the edge.
+ */
+const ZOOM = [1.09, 1] as const;
+const DESKTOP = 1024;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
@@ -114,6 +128,10 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
   const emerald = token("--cinema-emerald");
   const night = emerald.clone().multiplyScalar(0.16);
 
+  // Decided once: the frames and ribbons are built to this spacing.
+  const fall = host.clientWidth < 768 ? PHONE_FALL : FALL;
+  const compactStage = host.clientWidth < DESKTOP;
+
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 0.5, 200);
   const helix = new Group();
@@ -143,6 +161,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
   const materials: Material[] = [glass, edge, rod];
 
   const buildFrame = (tile: Tile, aspect: number) => {
+    if (compactStage) tile.frame.scale.setScalar(clamp(aspect / WIDE_PHOTO.from, 1, WIDE_PHOTO.limit));
     const height = TILE_WIDTH / aspect;
     const slab = new ExtrudeGeometry(roundedRect(TILE_WIDTH + 0.22, height + 0.22, 0.1), {
       depth: 0.2,
@@ -164,7 +183,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
   const tiles: Tile[] = photos.map((_, index) => {
     const group = new Group();
     const angle = index * TURN;
-    group.position.set(Math.sin(angle) * RADIUS, -index * FALL, Math.cos(angle) * RADIUS);
+    group.position.set(Math.sin(angle) * RADIUS, -index * fall, Math.cos(angle) * RADIUS);
     group.rotation.y = angle;
     group.visible = false;
     const frame = new Group();
@@ -195,7 +214,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
       const tip = 0.35 * Math.sin(t * 1.7);
       for (const [side, direction] of [1, -1].entries()) {
         const reach = radius + direction * tip;
-        const point = new Vector3(Math.sin(angle) * reach, -t * FALL - FALL / 2 + direction * half, Math.cos(angle) * reach);
+        const point = new Vector3(Math.sin(angle) * reach, -t * fall - fall / 2 + direction * half, Math.cos(angle) * reach);
         points.push(point.x, point.y, point.z);
         rims[side].push(point);
       }
@@ -244,7 +263,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
     if (tile[kind] || tile.loading[kind] || tile.failures[kind] >= 3 || performance.now() < tile.retryAt[kind]) return;
     tile.loading[kind] = true;
     const narrow = width < 768;
-    const pixels = width * FILL[narrow ? 1 : 0] * renderer.getPixelRatio();
+    const pixels = width * FILL[narrow ? 1 : 0] * ZOOM[narrow ? 1 : 0] * renderer.getPixelRatio();
     const image = new Image();
     image.decoding = "async";
     image.src = fileFor(photos[index], kind === "sharp" ? pixels : Math.min(640, pixels));
@@ -277,7 +296,8 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
   const layout = (position: number) => {
     const eased = withDwell(position);
     helix.rotation.y = -eased * TURN + LEAN;
-    camera.position.y = -eased * FALL;
+    camera.position.y = -eased * fall;
+    frameView(clamp(eased - (photos.length - 2), 0, 1));
     glint.position.set(3, camera.position.y + 2.5, camera.position.z - 4);
 
     tiles.forEach((tile, index) => {
@@ -323,6 +343,16 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
     if (!frameId && !disposed) frameId = requestAnimationFrame(tick);
   }
 
+  /** Shift the picture, not the camera, so the frame sits above the controls and stays square on. */
+  let settled = 0;
+  const frameView = (closing: number) => {
+    settled = closing;
+    const phone = width < 768;
+    const available = Math.max(160, height - TOP_SPACE - BOTTOM_SPACE[phone ? 1 : 0]);
+    const centre = TOP_SPACE + available * (phone ? 0.48 + PHONE_SETTLE * closing : 0.5);
+    camera.setViewOffset(width, height, phone ? -PHONE_SHIFT * width : 0, height / 2 - centre, width, height);
+  };
+
   /** Stands the camera so the held photograph fits the stage, above the controls. */
   const resize = () => {
     width = Math.max(1, host.clientWidth);
@@ -334,10 +364,9 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
     const byWidth = TILE_WIDTH / (slope * (width / height) * FILL[narrow ? 1 : 0]);
     const byHeight = TILE_WIDTH / TALLEST / (slope * (available / height) * 0.94);
     camera.aspect = width / height;
+    camera.zoom = ZOOM[width < DESKTOP ? 1 : 0];
     camera.position.z = RADIUS + Math.max(byWidth, byHeight);
-    // Shift the picture, not the camera, so the frame sits above the controls and stays square on.
-    const centre = TOP_SPACE + available * (narrow ? 0.48 : 0.5);
-    camera.setViewOffset(width, height, 0, height / 2 - centre, width, height);
+    frameView(settled);
     request();
   };
   const observer = new ResizeObserver(resize);

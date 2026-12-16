@@ -32,7 +32,7 @@ const canAnimate = () => !window.matchMedia(REDUCED).matches && hasWebGL();
 const pad = (value: number) => String(value).padStart(2, "0");
 
 const buttonClass =
-  "min-h-11 min-w-11 border border-highlight/35 bg-ink/70 px-4 text-xs transition-colors hover:border-highlight hover:text-highlight active:bg-page/10 aria-disabled:cursor-default aria-disabled:opacity-35";
+  "cinema-button min-h-11 min-w-11 border border-highlight/35 bg-ink/70 px-4 text-xs transition-colors hover:border-highlight hover:text-highlight active:bg-page/10 aria-disabled:cursor-default aria-disabled:opacity-35";
 
 /** The server and the no-motion, no-WebGL view: every photograph, in order. */
 function StillGallery({ items }: { items: readonly GalleryItem[] }) {
@@ -134,12 +134,12 @@ export function CinematicGallery({ items }: { items: readonly GalleryItem[] }) {
 
   return (
     // One screen for the first photograph, then a stretch of scroll for each further one.
-    <div ref={trackRef} style={{ height: `calc(100svh + ${last * 75}svh)` }}>
+    <div ref={trackRef} className="cinema-track" style={{ height: `calc(var(--stage, 100svh) + ${last * 75}svh)` }}>
       <div
         role="group"
         aria-roledescription="carousel"
         aria-label="Project photographs"
-        className="sticky top-18 h-[calc(100svh-4.5rem)] overflow-hidden"
+        className="cinema-stage sticky top-18 h-[calc(100svh-4.5rem)] overflow-hidden"
       >
         {/* Scenery only: the night view of the towers, seen through the glass. */}
         <div aria-hidden="true" className="cinema-backdrop">
@@ -157,10 +157,10 @@ export function CinematicGallery({ items }: { items: readonly GalleryItem[] }) {
         <div className="cinema-controls absolute inset-x-0 bottom-0 flex flex-col gap-1 px-5 pb-3 pt-6 sm:px-8 md:flex-row md:items-end md:gap-10 md:pt-2 lg:px-12">
           <div className="min-w-0 flex-1">
             <p aria-live="polite" aria-atomic="true" className="flex items-baseline gap-5">
-              <span className="shrink-0 whitespace-nowrap text-xs tabular-nums tracking-[0.18em] text-highlight">
+              <span className="cinema-count shrink-0 whitespace-nowrap text-xs tabular-nums tracking-[0.18em] text-highlight">
                 {pad(index + 1)} / {pad(items.length)}
               </span>
-              <span className="font-display text-xl">{item.caption}</span>
+              <span className="cinema-caption font-display text-xl">{item.caption}</span>
               <span className="sr-only">. {item.alt}</span>
             </p>
             <input

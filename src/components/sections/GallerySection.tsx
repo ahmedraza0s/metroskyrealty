@@ -14,6 +14,7 @@ export function GallerySection() {
         </Reveal>
       </Container>
       <CinematicGallery items={galleryItems} />
+      <div aria-hidden="true" className="cinema-exit" />
     </section>
   );
 }
