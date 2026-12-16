@@ -8,7 +8,7 @@ import { galleryItems } from "@/content/gallery";
 export function GallerySection() {
   return (
     <section id="gallery" data-tone="dark" aria-labelledby="gallery-title" className="cinema scroll-mt-18">
-      <Container className="py-20 md:py-28">
+      <Container className="pb-4 pt-16 md:pb-6 md:pt-20">
         <Reveal>
           <SectionHeading sectionId="gallery" index="02" eyebrow="Gallery" title="The project in pictures" />
         </Reveal>

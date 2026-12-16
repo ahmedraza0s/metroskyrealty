@@ -477,6 +477,128 @@
 }
 
 /*
+ * Hero on phones and portrait tablets: the same frames, enlarged and anchored to
+ * the foot of the screen, with the lettering over the sky. Unlayered so that it
+ * wins over the utilities on the markup; wider screens never match.
+ */
+@media (max-width: 63.99rem) and (max-aspect-ratio: 13/10) {
+  .hero-stage {
+    --sky-scrim: color-mix(in srgb, var(--color-charcoal) 30%, #06101f);
+    background: linear-gradient(#34508a, #4869a6 45%, #5f7ab4);
+  }
+
+  /* The night sky fades in with the scroll, matching the frames. */
+  .hero-stage::before,
+  .hero-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .hero-stage::before {
+    background: linear-gradient(#06152f, #0c254a 45%, #153058);
+    opacity: calc(var(--hero-progress, 0) * 1.5);
+  }
+
+  /* Contrast behind the lettering above and the captions below. */
+  .hero-stage::after {
+    background:
+      linear-gradient(to top, rgb(0 0 0 / 0.65), transparent 16%),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--sky-scrim) 78%, transparent),
+        color-mix(in srgb, var(--sky-scrim) 58%, transparent) 36%,
+        transparent 60%
+      );
+  }
+
+  /* Still exactly 16:9, so the building is cropped but never distorted. */
+  .hero-frame {
+    --height: max(66cqh, 56.25cqw);
+    --width: calc(var(--height) * 16 / 9);
+    /* The point of the picture held at the centre: a slow pan along the towers. */
+    --focus: calc(0.76 - var(--hero-progress, 0) * 0.16);
+    top: auto;
+    bottom: 0;
+    left: clamp(100cqw - var(--width), 50cqw - var(--width) * var(--focus), 0px);
+    mask-image: linear-gradient(to bottom, transparent, black 17%);
+  }
+
+  .hero-stage .hero-title,
+  .hero-stage[data-night] .hero-title {
+    z-index: 1;
+    top: clamp(5.5rem, 13cqh, 9rem);
+    left: 6.5cqw;
+    width: 87cqw;
+    max-width: 36rem;
+    translate: none;
+    color: var(--color-page);
+
+    h1 {
+      font-size: clamp(2.75rem, min(13.5cqw, 8.4cqh), 5rem);
+      line-height: 1.02;
+      filter: drop-shadow(0 2px 14px rgb(0 0 0 / 0.45));
+    }
+
+    p {
+      font-weight: 500;
+      filter: drop-shadow(0 1px 4px rgb(0 0 0 / 0.7));
+    }
+
+    p:first-child {
+      font-weight: 600;
+    }
+
+    /* Each word is wiped and lifted into place behind its mask. */
+    h1 span > span {
+      transform-origin: left bottom;
+      animation-name: hero-reveal;
+      animation-duration: 1.7s;
+    }
+  }
+
+  .hero-stage .hero-accent,
+  .hero-stage[data-night] .hero-accent {
+    color: var(--color-highlight);
+  }
+
+  .hero-stage .hero-scroll,
+  .hero-stage .hero-disclaimer {
+    z-index: 1;
+    top: auto;
+    bottom: 1.25rem;
+    color: var(--color-page);
+    filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.85));
+  }
+
+  .hero-stage .hero-disclaimer {
+    right: 6.5cqw;
+  }
+
+  /* The navigation now lies over a dark sky. */
+  .site-header[data-state="hero"] {
+    color: var(--color-page);
+    --focus-ring: var(--color-page);
+
+    .header-ink {
+      text-shadow: 0 0 10px rgb(0 0 0 / 0.55);
+    }
+  }
+}
+
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(105%) rotate(5deg);
+  }
+  to {
+    clip-path: inset(-20% -20% -20% -20%);
+  }
+}
+
+/*
  * Cinematic gallery. Its own darker palette, scoped to this section (and to the
  * full-screen viewer inside it); the engine reads the --cinema-* values.
  */
@@ -1010,8 +1132,20 @@
     box-shadow: 0 40px 60px -40px var(--color-teal);
   }
 
-  .project-stats > div + div {
-    border-left: 1px solid color-mix(in srgb, var(--color-gold) 50%, transparent);
+  @media (min-width: 40rem) {
+    .project-stats > div + div {
+      border-left: 1px solid color-mix(in srgb, var(--color-gold) 50%, transparent);
+    }
+  }
+
+  /* Below desktop width the panel is a plain editorial sheet under the hero. */
+  @media (max-width: 63.99rem) {
+    .project-panel {
+      background: var(--color-paper);
+      border-width: 1px 0 0;
+      border-color: var(--color-gold);
+      box-shadow: none;
+    }
   }
 }
 
@@ -1163,6 +1297,17 @@
   display: none;
 }
 
+.amen-states {
+  display: none;
+}
+
+/* The closing statement belongs to the wide layout only. */
+@media (max-width: 63.99rem) {
+  .amen-close {
+    display: none;
+  }
+}
+
 /* ---- The stage (wide screens, motion allowed) ---- */
 .amen[data-cine] .amen-track {
   height: 720svh;
@@ -1293,6 +1438,108 @@
 @media (hover: hover) {
   .amen-navbtn:hover {
     color: var(--color-ink);
+  }
+}
+
+/*
+ * The same stage below desktop width: the desktop's text | photograph split is
+ * turned into text over photograph, and the timeline is unchanged.
+ */
+@media (max-width: 63.99rem) {
+  /* The oversized lettering fits the narrowest phones. */
+  .amen-giant {
+    font-size: clamp(4rem, 22vw, 9rem);
+  }
+
+  .amen[data-cine] .amen-track {
+    height: 560svh;
+  }
+
+  .amen[data-cine] .amen-stage {
+    --pad: 1.25rem;
+    /* The photograph takes everything below the text, so no band is left empty on tall phones. */
+    --photo: calc(100% - 18.75rem);
+  }
+
+  .amen[data-cine] .amen-info {
+    top: 3.25rem;
+    bottom: var(--photo);
+    right: var(--pad);
+    width: auto;
+    justify-content: flex-end;
+    padding-bottom: 1rem;
+  }
+
+  .amen[data-cine] .amen-info h3 {
+    margin-top: 0.5rem;
+    font-size: clamp(1.75rem, 8vw, 2.75rem);
+  }
+
+  .amen[data-cine] .amen-info h3 + p {
+    margin-top: 0.5rem;
+    max-width: 32rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  /* One amenity at a time: its name and description take the place of the list. */
+  .amen[data-cine] .amen-feats,
+  .amen[data-cine] .amen-cap,
+  .amen[data-cine] .amen-close {
+    display: none;
+  }
+
+  .amen[data-cine] .amen-states {
+    display: grid;
+    margin-top: 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-accent) 60%, transparent);
+    padding-top: 0.75rem;
+  }
+
+  .amen[data-cine] .amen-state {
+    grid-area: 1 / 1;
+  }
+
+  .amen[data-cine] .amen-shots {
+    top: calc(100% - var(--photo));
+    bottom: 0;
+    left: 0;
+  }
+
+  .amen[data-cine] .amen-nav {
+    top: 0.25rem;
+    bottom: auto;
+    right: var(--pad);
+    gap: 0;
+  }
+
+  .amen[data-cine] .amen-navbtn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* Numbers only; the category names stay as the buttons' accessible names. */
+  .amen[data-cine] .amen-navtitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .amen[data-cine] .amen-stage {
+    --pad: 2rem;
+    /* Larger type needs a little more room. */
+    --photo: calc(100% - 21.5rem);
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .amen[data-cine] .amen-giant {
+    font-size: min(22vw, 16svh);
   }
 }
 

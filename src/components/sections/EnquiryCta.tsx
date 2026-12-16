@@ -1,6 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
 import { EnquiryMotion } from "@/components/sections/EnquiryMotion";
-import { PendingLabel } from "@/components/ui/PendingLabel";
 import { enquiryCopy } from "@/content/enquiry";
 import { heroCopy } from "@/content/hero";
 import { siteConfig } from "@/lib/site";
@@ -10,8 +10,8 @@ const button = "enq-button inline-flex min-h-12 items-center gap-3 px-8 text-sm 
 
 /** The closing shot: the night render behind the enquiry call to action. */
 export function EnquiryCta() {
-  const { enquiryFormUrl, name } = siteConfig;
-  const { eyebrow, supporting, cta, pending, imageAlt } = enquiryCopy;
+  const { name } = siteConfig;
+  const { eyebrow, supporting, cta, imageAlt } = enquiryCopy;
 
   return (
     <section id="enquire" data-tone="dark" aria-labelledby="enquire-title" className="enq relative isolate flex min-h-[28rem] scroll-mt-18 items-end overflow-hidden bg-ink text-page md:min-h-[30rem] md:items-center lg:min-h-[34rem]">
@@ -31,23 +31,10 @@ export function EnquiryCta() {
           </h2>
           <p className="enq-rise mt-5 max-w-md text-base leading-7 text-page lg:text-lg lg:leading-8">{supporting}</p>
           <div className="enq-rise mt-8">
-            {enquiryFormUrl ? (
-              <a href={enquiryFormUrl} target="_blank" rel="noopener noreferrer" className={button}>
-                {cta}
-                <span aria-hidden="true">→</span>
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ) : (
-              <>
-                <span aria-disabled="true" className={`${button} cursor-not-allowed`}>
-                  {cta}
-                  <span aria-hidden="true">→</span>
-                </span>
-                <p className="mt-3 text-page/85">
-                  <PendingLabel>{pending}</PendingLabel>
-                </p>
-              </>
-            )}
+            <Link href="/enquire" className={button}>
+              {cta}
+              <span aria-hidden="true">→</span>
+            </Link>
           </div>
         </div>
       </div>

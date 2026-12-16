@@ -1,32 +1,29 @@
 /**
- * WebGL side of the cinematic gallery: framed photographs placed in depth.
- * One world unit is one CSS pixel on the plane facing the camera.
+ * The earlier (classic) gallery: framed photographs placed in depth with CSS 3D, in
+ * front of curved glass drawn with WebGL. Both share one camera, and one world
+ * unit is one CSS pixel on the plane facing it.
  * Scroll is owned by the caller, which only passes a position in image units.
  */
 import {
   AdditiveBlending,
-  BoxGeometry,
   Color,
   CylinderGeometry,
   DoubleSide,
   Group,
   Mesh,
-  MeshBasicMaterial,
   PerspectiveCamera,
-  PlaneGeometry,
   Scene,
   ShaderMaterial,
-  SRGBColorSpace,
-  Texture,
   WebGLRenderer,
 } from "three";
+import { createHelix } from "./cinema-helix";
 
 export interface CinemaPhoto {
   src: string;
   srcSet?: string;
 }
 
-interface CinemaOptions {
+export interface CinemaOptions {
   host: HTMLElement;
   photos: readonly CinemaPhoto[];
   onIndex: (index: number) => void;
@@ -39,22 +36,27 @@ export interface Cinema {
 }
 
 interface Panel {
-  front: MeshBasicMaterial;
-  edge: MeshBasicMaterial;
-  rim: MeshBasicMaterial;
-  photo: Mesh;
-  frame: Mesh;
-  /** Slim glass pillars standing just in front of the frame's two sides. */
-  pillars: [Mesh, Mesh];
-  glass: ShaderMaterial;
-  texture: Texture | null;
-  loading: boolean;
+  card: HTMLDivElement;
+  image: HTMLImageElement;
+  /** The two faces that give the tile its thickness. */
+  sides: [right: HTMLDivElement, bottom: HTMLDivElement];
+  pillars: [HTMLDivElement, HTMLDivElement];
 }
 
 const FOV = 32;
 /** Room kept above the photograph, and for the controls below it (wide, narrow). */
-const TOP_SPACE = 14;
+const TOP_SPACE = 44;
 const BOTTOM_SPACE = [96, 168] as const;
+/** The held photograph stands this far forward of the plane (px), turned this much (rad; wide, narrow). */
+const PROJECTION = 44;
+const REST_YAW = [-0.12, -0.07] as const;
+/** How far each tile's side faces reach right of and below the photograph (wide, narrow). */
+const THICKNESS = [
+  [18, 14],
+  [9, 7],
+] as const;
+/** Share of the spare height left above the photograph; the rest falls below it (wide, narrow). */
+const HEADROOM = [0.2, 0.25] as const;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
@@ -95,7 +97,10 @@ function withDwell(position: number) {
   return index + smooth(clamp((position - index - 0.18) / 0.64, 0, 1));
 }
 
-export function createCinema({ host, photos, onIndex, onContextLost }: CinemaOptions): Cinema {
+export function createCinema(options: CinemaOptions): Cinema {
+  // The helix is the gallery; the earlier composition below stays available at `?gallery=classic`.
+  if (new URLSearchParams(window.location.search).get("gallery") !== "classic") return createHelix(options);
+  const { host, photos, onIndex, onContextLost } = options;
   const compact = window.matchMedia("(max-width: 48rem), (pointer: coarse)").matches;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, compact ? 1.5 : 2));
@@ -106,32 +111,64 @@ export function createCinema({ host, photos, onIndex, onContextLost }: CinemaOpt
   const token = (name: string) => new Color(style.getPropertyValue(name).trim());
   const emerald = token("--cinema-emerald");
   const trim = token("--cinema-trim");
-  const edgeTone = token("--cinema-edge");
   const ivory = token("--cinema-ivory");
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 10, 20000);
-  const box = new BoxGeometry(1, 1, 1);
-  const plane = new PlaneGeometry(1, 1);
-  const rod = new CylinderGeometry(0.5, 0.5, 1, 24, 8, true);
 
-  const panels: Panel[] = photos.map(() => {
-    const front = new MeshBasicMaterial({ color: emerald, toneMapped: false });
-    const edge = new MeshBasicMaterial({ color: edgeTone, toneMapped: false });
-    const rim = new MeshBasicMaterial({ color: trim, toneMapped: false });
-    const photo = new Mesh(box, [edge, edge, edge, edge, front, edge]);
-    const frame = new Mesh(plane, rim);
-    const glass = new ShaderMaterial({
-      vertexShader: GLASS_VERTEX,
-      fragmentShader: GLASS_FRAGMENT,
-      uniforms: { tint: { value: ivory }, rim: { value: ivory }, strength: { value: 1 }, bend: { value: 0 } },
-      transparent: true,
-      depthWrite: false,
-      blending: AdditiveBlending,
-    });
-    const pillars: [Mesh, Mesh] = [new Mesh(rod, glass), new Mesh(rod, glass)];
-    scene.add(frame, photo, ...pillars);
-    return { front, edge, rim, photo, frame, pillars, glass, texture: null, loading: false };
+  // Styled here so the panels can never be out of step with a cached stylesheet.
+  const stage = document.createElement("div");
+  stage.style.cssText = "position:absolute;inset:0;transform-style:preserve-3d";
+  host.append(stage);
+
+  const panels: Panel[] = photos.map((photo) => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "position:absolute;left:50%;top:50%;visibility:hidden;transform-style:preserve-3d";
+    const image = new Image();
+    image.alt = "";
+    image.draggable = false;
+    image.decoding = "async";
+    image.sizes = "(max-width: 48rem) 92vw, 63vw";
+    if (photo.srcSet) image.srcset = photo.srcSet;
+    image.src = photo.src;
+    image.style.cssText = "display:block;width:100%;height:100%;object-fit:cover";
+    const pillar = () => {
+      const element = document.createElement("div");
+      element.style.cssText =
+        "position:absolute;width:10px;border-radius:5px;" +
+        "background:linear-gradient(transparent, color-mix(in srgb, var(--cinema-ivory) 45%, transparent), transparent)";
+      return element;
+    };
+    const pillars: [HTMLDivElement, HTMLDivElement] = [pillar(), pillar()];
+    // Smoked architectural glass: mostly clear and dark, with one soft reflection
+    // and a fine champagne edge that keeps the thickness legible.
+    const mix = (token: string, amount: number) => `color-mix(in srgb, var(--cinema-${token}) ${amount}%, transparent)`;
+    const face = (angle: number, reflection: number) => {
+      const element = document.createElement("div");
+      element.style.cssText =
+        "position:absolute;transform-origin:0 0;box-sizing:border-box;" +
+        `border:1px solid ${mix("trim", 55)};` +
+        `background:linear-gradient(${angle}deg, ${mix("ivory", reflection)}, ${mix("night", 40)} 22%, ${mix("night", 68)} 58%, ${mix("ivory", reflection / 2)} 78%, ${mix("night", 55)})`;
+      return element;
+    };
+    const sides: Panel["sides"] = [face(172, 30), face(96, 20)];
+    sides[0].style.left = "100%";
+    sides[0].style.top = "0";
+    sides[0].style.height = "100%";
+    sides[1].style.left = "0";
+    sides[1].style.top = "100%";
+    sides[1].style.width = "100%";
+    // A hairline of light along the front edges, in place of a border.
+    const lip = document.createElement("div");
+    lip.style.cssText =
+      `position:absolute;inset:0;box-shadow:inset 0 1px 0 ${mix("ivory", 65)},inset 1px 0 0 ${mix("ivory", 40)},` +
+      `inset -1px 0 0 ${mix("trim", 45)},inset 0 -1px 0 ${mix("trim", 45)}`;
+    card.append(image, lip, ...sides, ...pillars);
+    stage.append(card);
+    // A photograph is only shown once it can be painted: never an empty frame.
+    image.decode().then(() => request(), () => {});
+    return { card, image, sides, pillars };
   });
 
   // Curved glass standing far behind the right-hand side of the stage.
@@ -184,126 +221,73 @@ export function createCinema({ host, photos, onIndex, onContextLost }: CinemaOpt
   let last = 0;
   let disposed = false;
 
-  /*
-   * One URL is chosen here rather than handing `srcset` to the image: that would
-   * report density-corrected sizes, and the GPU upload needs the real ones.
-   */
-  const wanted = compact ? 1080 : Math.min(1920, window.innerWidth * Math.min(window.devicePixelRatio, 2) * 0.76);
-  const pick = ({ src, srcSet }: CinemaPhoto) => {
-    const candidates = (srcSet ?? "")
-      .split(", ")
-      .map((entry) => entry.split(" "))
-      .filter(([, descriptor]) => descriptor?.endsWith("w"));
-    const match = candidates.find(([, descriptor]) => parseInt(descriptor, 10) >= wanted) ?? candidates.at(-1);
-    return match?.[0] ?? src;
-  };
-  const load = (photo: CinemaPhoto) => {
-    const image = new Image();
-    image.src = pick(photo);
-    return image.decode().then(() => image);
-  };
-
-  /** Keeps GPU textures only for the photographs near the current one. */
-  const radius = compact ? 1 : 2;
-  const manageTextures = (centre: number) => {
-    panels.forEach((panel, index) => {
-      if (Math.abs(index - centre) > radius) {
-        if (!panel.texture) return;
-        panel.texture.dispose();
-        panel.texture = null;
-        panel.front.map = null;
-        panel.front.needsUpdate = true;
-        return;
-      }
-      if (panel.texture || panel.loading) return;
-      panel.loading = true;
-      load(photos[index])
-        .then((image) => {
-          // Scrolled far past while it was loading: do not keep it on the GPU.
-          if (disposed || Math.abs(index - reported) > radius) return;
-          const texture = new Texture(image);
-          texture.colorSpace = SRGBColorSpace;
-          texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-          texture.needsUpdate = true;
-          panel.texture = texture;
-          panel.front.map = texture;
-          panel.front.needsUpdate = true;
-          request();
-        })
-        // A failed image leaves its panel plain; a later visit tries again.
-        .catch(() => {})
-        .finally(() => {
-          panel.loading = false;
-        });
-    });
-  };
-
   const layout = (position: number) => {
     const eased = withDwell(position);
     const narrow = width < 768;
-    const availableWidth = width * (narrow ? 0.92 : 0.63);
+    const availableWidth = width * (narrow ? 0.9 : 0.68);
     const bottom = BOTTOM_SPACE[narrow ? 1 : 0];
     const availableHeight = Math.max(160, height - TOP_SPACE - bottom);
-    const centreY = (bottom - TOP_SPACE) / 2;
     // Slight life while a photograph is held.
     const drift = position - Math.round(position);
     layoutGlass(position);
 
+    stage.style.perspective = `${camera.position.z}px`;
     panels.forEach((panel, index) => {
       const distance = index - eased;
-      const visible = Math.abs(distance) < 1.5;
-      panel.photo.visible = visible;
-      panel.frame.visible = visible;
-      for (const pillar of panel.pillars) pillar.visible = visible && !narrow;
+      const visible = Math.abs(distance) < 1.5 && panel.image.complete && panel.image.naturalWidth > 0;
+      panel.card.style.visibility = visible ? "visible" : "hidden";
       if (!visible) return;
 
       // The panel takes the photograph's own shape, so nothing is cropped or stretched.
-      const image = panel.texture?.image as HTMLImageElement | undefined;
-      const aspect = image ? image.naturalWidth / image.naturalHeight : 1.75;
+      const aspect = panel.image.naturalWidth / panel.image.naturalHeight;
       const panelWidth = Math.min(availableWidth, availableHeight * aspect);
       const panelHeight = panelWidth / aspect;
 
       const side = index % 2 === 0 ? 1 : -1;
       const near = clamp(distance, -1, 1);
       const away = Math.abs(near);
+      // Sits high in the stage, close under the heading.
+      const top = TOP_SPACE + (availableHeight - panelHeight) * HEADROOM[narrow ? 1 : 0];
+      const centreY = height / 2 - top - panelHeight / 2;
       const x = side * away * width * 0.24;
       // Far enough that a resting neighbour does not sit under the caption.
       const y = centreY - distance * height * 0.98;
-      const z = -away * Math.max(width, height) * 0.42;
-      const yaw = -side * near * 0.55 + drift * 0.09;
+      const z = -away * Math.max(width, height) * 0.42 + PROJECTION * (1 - away);
+      const yaw = -side * near * 0.55 + drift * 0.09 + REST_YAW[narrow ? 1 : 0] * (1 - away);
       const pitch = near * 0.2;
 
-      panel.photo.position.set(x, y, z);
-      panel.photo.rotation.set(pitch, yaw, 0);
-      panel.photo.scale.set(panelWidth, panelHeight, 18);
-      panel.frame.position.set(x - Math.sin(yaw) * 12, y, z - Math.cos(yaw) * 12);
-      panel.frame.rotation.copy(panel.photo.rotation);
-      panel.frame.scale.set(panelWidth + (narrow ? 12 : 26), panelHeight + (narrow ? 12 : 26), 1);
+      // CSS measures y downward, which also reverses the sense of the pitch.
+      const style = panel.card.style;
+      style.width = `${panelWidth}px`;
+      style.height = `${panelHeight}px`;
+      style.transform = `translate3d(${x - (panelWidth + THICKNESS[narrow ? 1 : 0][0]) / 2}px, ${-y - panelHeight / 2}px, ${z}px) rotateX(${-pitch}rad) rotateY(${yaw}rad)`;
+      const light = `brightness(${1 - away * 0.55})`;
+      panel.image.style.filter = light;
+
+      const [deep, drop] = THICKNESS[narrow ? 1 : 0];
+      const [right, under] = panel.sides;
+      right.style.width = `${deep}px`;
+      right.style.transform = `skewY(${Math.atan2(drop, deep)}rad)`;
+      under.style.height = `${drop}px`;
+      under.style.transform = `skewX(${Math.atan2(deep, drop)}rad)`;
+      right.style.filter = under.style.filter = light;
+      // A close contact shadow and a longer cast one, both falling away from the light.
+      style.boxShadow = `${deep}px ${drop}px 14px -4px rgb(0 0 0 / 0.3), ${deep * 2}px ${drop * 2 + 14}px 48px -16px rgb(0 0 0 / 0.62)`;
 
       // They travel a little faster than the panel, which reads as depth.
       panel.pillars.forEach((pillar, end) => {
         const direction = end ? 1 : -1;
-        pillar.position.set(
-          x + direction * panelWidth * 0.48,
-          y - direction * panelHeight * 0.34 - distance * height * 0.16,
-          z + 46,
-        );
-        pillar.rotation.copy(panel.photo.rotation);
-        pillar.scale.set(18, panelHeight * 0.5, 18);
+        pillar.style.height = `${panelHeight * 0.5}px`;
+        pillar.style.left = `${panelWidth * (0.5 + direction * 0.48) - 5}px`;
+        pillar.style.top = `${panelHeight * (0.25 + direction * 0.34) + distance * height * 0.16}px`;
+        pillar.style.transform = "translateZ(46px)";
+        pillar.style.display = narrow ? "none" : "block";
       });
-      panel.glass.uniforms.strength.value = 1.1 * (1 - away * 0.6);
-
-      const light = 1 - away * 0.6;
-      if (panel.texture) panel.front.color.setScalar(light);
-      else panel.front.color.copy(emerald).multiplyScalar(light);
-      panel.edge.color.copy(edgeTone).multiplyScalar(light);
-      panel.rim.color.copy(trim).lerp(ivory, 0.45).multiplyScalar(light);
     });
 
     const index = clamp(Math.round(eased), 0, panels.length - 1);
     if (index !== reported) {
       reported = index;
-      manageTextures(index);
       onIndex(index);
     }
   };
@@ -345,14 +329,6 @@ export function createCinema({ host, photos, onIndex, onContextLost }: CinemaOpt
   };
   renderer.domElement.addEventListener("webglcontextlost", handleLost);
 
-  // Warm the browser cache for the rest, one at a time. Nothing goes to the GPU.
-  void (async () => {
-    for (const photo of photos) {
-      if (disposed) return;
-      await load(photo).catch(() => {});
-    }
-  })();
-
   return {
     setPosition(position) {
       target = clamp(position, 0, panels.length - 1);
@@ -363,18 +339,9 @@ export function createCinema({ host, photos, onIndex, onContextLost }: CinemaOpt
       cancelAnimationFrame(frameId);
       observer.disconnect();
       renderer.domElement.removeEventListener("webglcontextlost", handleLost);
-      for (const panel of panels) {
-        panel.texture?.dispose();
-        panel.front.dispose();
-        panel.edge.dispose();
-        panel.rim.dispose();
-        panel.glass.dispose();
-      }
+      stage.remove();
       for (const pane of panes) pane.material.dispose();
       sheet.dispose();
-      rod.dispose();
-      box.dispose();
-      plane.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();

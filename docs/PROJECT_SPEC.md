@@ -11,7 +11,7 @@ Status: scroll-driven hero and homepage structure built; awaiting content and re
 | Domain | Not confirmed; set `NEXT_PUBLIC_SITE_URL` when it is |
 | Type | Premium real-estate project website |
 | Scope | Frontend only |
-| Enquiries | Google Forms, to be integrated later |
+| Enquiries | `/enquire` page, validated in the browser; Google Forms to be integrated later (nothing is sent yet) |
 
 ## Stack
 
@@ -74,9 +74,11 @@ The reference, https://azimuteresidencial.com.br/, informs behaviour and present
 
 ## Cinematic gallery
 
-`CinematicGallery` (ScrollTrigger progress, CSS sticky stage, controls) drives `cinema-engine.ts` (Three.js r186): framed photographs in depth, textures held only near the current one, rendering only on change. Reduced motion, no WebGL, no JavaScript and context loss show every photograph as a plain list. At the client's request this section alone uses a second palette (charcoal, emerald glow, ivory, champagne gold), scoped under `.cinema` in `globals.css`.
+`CinematicGallery` (ScrollTrigger progress, CSS sticky stage, controls) drives `cinema-helix.ts` (Three.js r186): the photographs in smoked-glass frames on a helix, with translucent ribbons inside it, loading nearby textures only and rendering only on change. The earlier composition (`cinema-engine.ts`) remains at `?gallery=classic`. Reduced motion, no WebGL, no JavaScript and context loss show every photograph as a plain list. At the client's request this section alone uses a second palette (charcoal, emerald glow, ivory, champagne gold), scoped under `.cinema` in `globals.css`.
 
 ## Amenities
+
+The scroll-driven stage runs at every width: text beside the photograph from 1024px, above it below that, one amenity at a time, with no closing statement. Reduced motion and very short screens get the natural stack.
 
 Typography only, at the client's request, so the gallery's photographs are not repeated. Six 11th-floor facilities (`src/content/amenities.ts`): Swimming Pool, Ladies Gym, Gents Gym, Party Lawn, Indoor Games and Multipurpose Room, each numbered with a line icon (`AmenityIcon`), closing on an 11th-floor band. Warm ivory with the project introduction's scoped palette.
 
@@ -89,5 +91,9 @@ A full-width schematic map (`LocationMap`, server-rendered SVG) with places from
 Source: the final hero video `src/media/Creating_architectural_lighting_…_224c52b3.mp4` (1280 x 720, 24 fps, 8 s, 192 frames). `node scripts/extract-hero-frames.mjs` (needs ffmpeg) keeps the complete lossless sequence in `src/media/hero-source-frames/` (`src-0001.png` to `src-0192.png`) and writes 112 selected frames to `public/hero/` as WebP (`desktop/` 1280 x 720, about 16 MB; `mobile/` 854 x 480, about 7.5 MB; `frame-0001.webp` to `frame-0112.webp`). Frames are only selected and re-encoded: nothing is generated, cropped, zoomed or re-timed. The selection follows equal cumulative visual change between source frames (largest gap 4 source frames; first and last kept). Frame 1 is the evening start and frame 112 the night end. The earlier two-still composite (`scripts/build-hero-frames.py`, `hero-evening.png`, `hero-night.png`) and the older video (`Day_to_night_*.mp4`) are kept for reference and are no longer used.
 
 `CinematicHero` pins a canvas and maps scroll to the frame; `src/lib/frame-sequence.ts` loads coarse-to-fine and keeps only nearby frames decoded. Reduced motion, data saver and no JavaScript get a still (night for reduced motion, evening otherwise). Hero lettering is dark on the evening sky and light from 50% of the scroll (`NIGHT_AT` = 0.47, where dark and light lettering have equal contrast on the new frames); the navigation is light throughout. Wide screens fill the viewport and lose at most about an inch at the bottom; portrait screens show the full width as a band. Nothing is stretched.
+
+Phones and portrait tablets (below 1024px) anchor an enlarged crop of the same frames to the foot of the screen, pan slowly along the towers, and set the lettering over the sky.
+
+Below 1024px the project introduction is text first (title, location, description) with an offset crop of the clubhouse, because the hero has just shown the towers. Desktop keeps the night view beside the panel.
 
 CSS Modules do not work here: the Turbopack Tailwind rule matches `*.module.css` too.

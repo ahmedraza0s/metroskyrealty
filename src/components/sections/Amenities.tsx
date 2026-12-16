@@ -12,8 +12,8 @@ const spans: Record<number, readonly string[]> = {
 
 /**
  * The 11th-floor experience. Markup is server-rendered as a natural, readable
- * stack; `AmenitiesMotion` turns it into a sticky, scroll-driven stage on wide
- * screens when motion is allowed (see `.amen` rules in globals.css).
+ * stack; `AmenitiesMotion` turns it into a sticky, scroll-driven stage when
+ * motion is allowed (see `.amen` rules in globals.css).
  */
 export function Amenities() {
   const { eyebrow, heading, description, closing } = amenitiesIntro;
@@ -65,6 +65,17 @@ export function Amenities() {
                       </li>
                     ))}
                   </ul>
+                  {/* Narrow stage only: one amenity at a time, in step with its photograph (the captions below carry it for screen readers). */}
+                  <div aria-hidden="true" className="amen-states">
+                    {category.features.map((feature) => (
+                      <div key={feature.amenityId} className="amen-state">
+                        <p className="font-display text-[2rem] italic leading-tight text-accent-strong sm:text-[2.5rem]">
+                          {amenities.find((entry) => entry.id === feature.amenityId)?.title}
+                        </p>
+                        <p className="mt-1 text-sm leading-snug sm:text-base">{feature.caption}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="amen-shots grid grid-cols-2 gap-3 sm:gap-4">
@@ -83,7 +94,8 @@ export function Amenities() {
                           src={photo.image}
                           alt={photo.alt}
                           fill
-                          sizes="(min-width: 64rem) 60vw, 100vw"
+                          // On narrow screens a cover crop needs a wider file than the frame; the last one also fills the stage.
+                          sizes={`(min-width: 64rem) 60vw, ${current === 5 ? "250vw" : "180vw"}`}
                           placeholder="blur"
                           className="amen-img object-cover"
                         />
@@ -109,7 +121,7 @@ export function Amenities() {
             {amenityCategories.map((category, index) => (
               <button key={category.id} type="button" data-go={index} className="amen-navbtn">
                 <span className="tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-                <span>{category.title}</span>
+                <span className="amen-navtitle">{category.title}</span>
               </button>
             ))}
           </nav>

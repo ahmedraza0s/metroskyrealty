@@ -1,5 +1,6 @@
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { HashScroll } from "@/components/layout/HashScroll";
 import { Amenities } from "@/components/sections/Amenities";
 import { CinematicHero } from "@/components/sections/CinematicHero";
 import { EnquiryCta } from "@/components/sections/EnquiryCta";
@@ -27,6 +28,7 @@ export default function Home() {
         <EnquiryCta />
       </main>
       <Footer />
+      <HashScroll />
     </>
   );
 }

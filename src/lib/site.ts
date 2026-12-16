@@ -20,10 +20,10 @@ export const siteConfig: {
 };
 
 export const navLinks = [
-  { href: "#top", label: "Home" },
-  { href: "#about", label: "Project" },
-  { href: "#gallery", label: "Gallery" },
-  { href: "#amenities", label: "Amenities" },
-  { href: "#location", label: "Location" },
-  { href: "#enquire", label: "Enquire" },
+  { href: "/#top", label: "Home" },
+  { href: "/#about", label: "Project" },
+  { href: "/#gallery", label: "Gallery" },
+  { href: "/#amenities", label: "Amenities" },
+  { href: "/#location", label: "Location" },
+  { href: "/enquire", label: "Enquire" },
 ] as const;

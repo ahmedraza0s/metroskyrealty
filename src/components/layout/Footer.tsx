@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PendingLabel } from "@/components/ui/PendingLabel";
 import { Container } from "@/components/ui/Section";
 import { projectIntro } from "@/content/project";
@@ -5,8 +6,8 @@ import { navLinks, siteConfig } from "@/lib/site";
 
 const headingClass = "flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.26em] text-accent";
 
-export function Footer() {
-  const pages = navLinks.filter((link) => link.href !== "#enquire");
+export function Footer({ topHref = "#top" }: { topHref?: string }) {
+  const pages = navLinks.filter((link) => link.href !== "/enquire");
 
   return (
     <footer data-tone="dark" className="footer relative isolate overflow-hidden bg-ink text-page">
@@ -26,13 +27,13 @@ export function Footer() {
             <p className="mt-5 max-w-xs text-base leading-7 text-page/85">
               {projectIntro.footer[0]} in {projectIntro.location}.
             </p>
-            <a
-              href="#enquire"
+            <Link
+              href="/enquire"
               className="footer-cta mt-5 inline-flex min-h-12 items-center gap-3 px-6 text-xs font-bold uppercase tracking-[0.18em]"
             >
               Enquire
               <span aria-hidden="true">→</span>
-            </a>
+            </Link>
           </div>
 
           <nav aria-label="Footer" className="lg:col-span-4 lg:col-start-6">
@@ -72,7 +73,7 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col gap-2 border-t border-moss/70 py-4 text-sm text-page sm:flex-row sm:items-center sm:justify-between">
           <p>© {siteConfig.name}.</p>
-          <a href="#top" className="footer-link inline-flex min-h-11 items-center gap-2 font-semibold uppercase tracking-[0.2em]">
+          <a href={topHref} className="footer-link inline-flex min-h-11 items-center gap-2 font-semibold uppercase tracking-[0.2em]">
             Back to top
             <span aria-hidden="true" className="text-accent">
               ↑

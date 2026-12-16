@@ -47,6 +47,8 @@ export function CinematicHero() {
 
       const update = (self: ScrollTrigger) => {
         sequence.seek(Math.round(self.progress * (set.count - 1)));
+        // Read only by the portrait composition: the slow pan and the night sky.
+        pin.style.setProperty("--hero-progress", self.progress.toFixed(3));
         pin.toggleAttribute("data-night", self.progress >= NIGHT_AT);
       };
       const trigger = ScrollTrigger.create({
@@ -65,6 +67,7 @@ export function CinematicHero() {
       return () => {
         sequence.destroy();
         pin.removeAttribute("data-night");
+        pin.style.removeProperty("--hero-progress");
         delete canvas.dataset.frame;
         // Resizing clears the canvas, so the still beneath shows again.
         canvas.width = 0;

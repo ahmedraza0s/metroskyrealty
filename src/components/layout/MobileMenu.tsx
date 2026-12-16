@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { navLinks, siteConfig } from "@/lib/site";
 
@@ -64,14 +65,14 @@ export function MobileMenu() {
           <ul>
             {navLinks.map((link) => (
               <li key={link.href} className="border-b border-line/30">
-                <a href={link.href} onClick={() => ref.current?.close()} className="flex items-center justify-between py-4 font-display text-3xl transition-colors hover:text-highlight active:text-highlight">
+                <Link href={link.href} onClick={() => ref.current?.close()} className="flex items-center justify-between py-4 font-display text-3xl transition-colors hover:text-highlight active:text-highlight">
                   {link.label}
-                  {link.href === "#enquire" && (
+                  {link.href === "/enquire" && (
                     <span aria-hidden="true" className="text-highlight">
                       →
                     </span>
                   )}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
