@@ -23,13 +23,13 @@ export default function EnquirePage() {
         Skip to content
       </a>
       <Header current="enquire" />
-      <main id="enquiry-main" tabIndex={-1} className="project grid pt-20 lg:grid-cols-[6fr_5fr]">
-        <div className="relative min-h-64 overflow-hidden sm:min-h-80 lg:min-h-[46rem]">
+      <main id="enquiry-main" tabIndex={-1} className="project grid pt-20 lg:min-h-svh lg:grid-cols-[9fr_11fr]">
+        <div className="relative h-44 overflow-hidden sm:h-60 lg:h-auto lg:min-h-[34rem]">
           <Image
             src={towersAtNight}
             alt={enquiryCopy.imageAlt}
             fill
-            sizes="(min-width: 64rem) 100vw, 180vw"
+            sizes="(min-width: 64rem) 45vw, 100vw"
             quality={90}
             loading="eager"
             placeholder="blur"
@@ -39,14 +39,14 @@ export default function EnquirePage() {
             {heroCopy.disclaimer}
           </p>
         </div>
-        <div className="flex items-center px-5 py-12 sm:px-8 lg:px-14 lg:py-16">
-          <div className="mx-auto w-full max-w-md">
+        <div className="flex items-center px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-8 xl:px-16">
+          <div className="mx-auto w-full max-w-xl">
             <p className="flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.24em] text-accent-strong">
               <span aria-hidden="true" className="h-px w-10 bg-highlight" />
               {enquiryCopy.eyebrow}
             </p>
-            <h1 className="mt-4 text-4xl leading-[1.06] tracking-[-0.01em] md:text-5xl">Enquire about {siteConfig.name}</h1>
-            <p className="mt-4 text-base leading-7">{enquiryCopy.supporting}</p>
+            <h1 className="mt-3 text-[2rem] leading-[1.08] tracking-[-0.01em] sm:text-[2.5rem] lg:text-[2.625rem]">{enquiryCopy.heading}</h1>
+            <p className="mt-3 text-base leading-7 lg:mt-2">{enquiryCopy.supporting}</p>
             <EnquiryForm />
           </div>
         </div>

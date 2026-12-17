@@ -134,7 +134,7 @@ export function CinematicGallery({ items }: { items: readonly GalleryItem[] }) {
 
   return (
     // One screen for the first photograph, then a stretch of scroll for each further one.
-    <div ref={trackRef} className="cinema-track" style={{ height: `calc(var(--stage, 100svh) + ${last * 75}svh)` }}>
+    <div ref={trackRef} className="cinema-track" style={{ height: `calc(var(--stage, 100svh) + ${last} * var(--step, 75svh))` }}>
       <div
         role="group"
         aria-roledescription="carousel"
@@ -145,7 +145,7 @@ export function CinematicGallery({ items }: { items: readonly GalleryItem[] }) {
         <div aria-hidden="true" className="cinema-backdrop">
           <Image src={towersAtNight} alt="" fill sizes="50vw" className="object-cover object-right" />
         </div>
-        <div ref={hostRef} aria-hidden="true" className="absolute inset-0" />
+        <div ref={hostRef} aria-hidden="true" className="cinema-host absolute inset-0" />
 
         <div className="cinema-top pointer-events-none absolute inset-x-0 top-0 flex justify-between px-5 pt-4 text-[0.6875rem] font-semibold uppercase tracking-[0.22em] sm:px-8 lg:px-12">
           <p>Scroll to explore</p>

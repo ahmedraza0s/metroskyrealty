@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IntroBoot } from "@/components/intro/IntroBoot";
 import { cormorant, manrope } from "@/lib/fonts";
 import { siteConfig } from "@/lib/site";
 import "./globals.css";
@@ -20,12 +21,18 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // The boot script in <head> sets data-intro before React hydrates, on purpose; suppressHydrationWarning
+  // exempts only this element's own attributes.
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       data-scroll-behavior="smooth"
       className={`${manrope.variable} ${cormorant.variable} h-full antialiased`}
     >
+      <head>
+        <IntroBoot />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

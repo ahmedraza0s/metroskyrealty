@@ -27,6 +27,8 @@ export function AmenitiesMotion() {
       const all = <T extends Element>(selector: string) => gsap.utils.toArray<T>(selector, root);
 
       const intro = root.querySelector<HTMLElement>(".amen-intro");
+      const lede = root.querySelector<HTMLElement>(".amen-lede");
+      const cats = root.querySelector<HTMLElement>(".amen-cats");
       const giant = all<HTMLElement>(".amen-giant .amen-line > span");
       const introText = all<HTMLElement>(".amen-eyebrow, .amen-lede");
       const infos = all<HTMLElement>(".amen-info");
@@ -51,9 +53,10 @@ export function AmenitiesMotion() {
       gsap.set(states.slice(1), { opacity: 0, y: 28 });
       gsap.set([close, nav], { opacity: 0 });
 
-      // A one-off rise of the oversized lettering as the section arrives.
+      // A one-off rise of the oversized lettering as the section arrives. Narrow screens fade
+      // it in whole: scrolling quickly, a rise from the mask showed it cut in half.
       gsap.from(giant, {
-        yPercent: 110,
+        ...(narrow ? { opacity: 0 } : { yPercent: 110 }),
         duration: 1.3,
         ease: "power4.out",
         stagger: 0.14,
@@ -88,10 +91,24 @@ export function AmenitiesMotion() {
       });
 
       // Intro holds, the lettering drifting slightly, then gives way to the first category.
-      tl.to(giant, { scale: 1.04, duration: ENTER }, 0);
-      tl.to(intro, { opacity: 0, y: -50, duration: 0.8 }, ENTER);
-      tl.to(shots[0], { clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "power2.inOut" }, ENTER + 0.1);
-      tl.to(infos[0], { opacity: 1, y: 0, duration: 0.8 }, ENTER + 0.3);
+      tl.to(giant, { scale: narrow ? 1 : 1.04, duration: ENTER }, 0);
+      if (narrow && cats && lede) {
+        // One column: the category follows straight under the intro and both move up
+        // together, so they never overlap and the screen is never empty.
+        const distance = () => lede.offsetTop + lede.offsetHeight + 40;
+        const push = { duration: 0.9, ease: "power1.inOut" };
+        gsap.set(infos[0], { opacity: 1, y: 0 });
+        gsap.set(shots[0], { clipPath: "inset(0% 0% 0% 0%)" });
+        gsap.set(cats, { autoAlpha: 0 });
+        tl.to(cats, { autoAlpha: 1, duration: 0.15 }, ENTER);
+        tl.fromTo(cats, { y: distance }, { y: 0, immediateRender: false, ...push }, ENTER);
+        tl.to(intro, { y: () => -distance(), ...push }, ENTER);
+        tl.to(intro, { autoAlpha: 0, duration: 0.2 }, ENTER + 0.7);
+      } else {
+        tl.to(intro, { opacity: 0, y: -50, duration: 0.8 }, ENTER);
+        tl.to(shots[0], { clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "power2.inOut" }, ENTER + 0.1);
+        tl.to(infos[0], { opacity: 1, y: 0, duration: 0.8 }, ENTER + 0.3);
+      }
       tl.to(feats[0], { opacity: 1, duration: 0.4 }, ENTER + 0.5);
       tl.to(nav, { opacity: 1, duration: 0.5 }, ENTER + 0.6);
 

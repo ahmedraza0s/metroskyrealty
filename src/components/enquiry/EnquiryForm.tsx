@@ -24,12 +24,12 @@ function validate({ name, phone, email, type }: Values): Errors {
 
 const inputs = [
   { id: "name", label: "Name", type: "text", autoComplete: "name" },
-  { id: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
-  { id: "email", label: "Email", type: "email", autoComplete: "email" },
+  { id: "phone", label: "Phone Number", type: "tel", autoComplete: "tel" },
+  { id: "email", label: "Email Address", type: "email", autoComplete: "email" },
 ] as const;
 
 const control =
-  "mt-2 block min-h-12 w-full rounded-none border border-ink/45 bg-paper px-4 text-base text-ink aria-invalid:border-2 aria-invalid:border-accent-strong";
+  "mt-1.5 block min-h-12 w-full rounded-none border border-ink/45 bg-paper px-4 text-base text-ink aria-invalid:border-2 aria-invalid:border-accent-strong";
 
 /**
  * Validates in the browser only. There is no submission backend: a valid form
@@ -74,9 +74,9 @@ export function EnquiryForm() {
     );
 
   return (
-    <form noValidate method="post" onSubmit={submit} className="mt-8 space-y-5">
+    <form noValidate method="post" onSubmit={submit} className="mt-5 grid gap-x-4 gap-y-4 sm:grid-cols-2">
       {!enquiryFormUrl && (
-        <p id="enquiry-offline" className="border-l-2 border-highlight pl-4 text-sm leading-6">
+        <p id="enquiry-offline" className="border-l-2 border-highlight pl-4 text-sm leading-6 sm:col-span-2">
           {enquiryForm.offline}
         </p>
       )}
@@ -98,7 +98,7 @@ export function EnquiryForm() {
       ))}
       <div>
         <label htmlFor="enquiry-type" className="text-sm font-semibold">
-          Enquiry type
+          Enquiry Type
         </label>
         <select {...describe("type")} value={values.type} onChange={(event) => change("type", event.target.value)} className={control}>
           <option value="">Choose one</option>
@@ -108,12 +108,12 @@ export function EnquiryForm() {
         </select>
         {message("type")}
       </div>
-      <button type="submit" className="enq-button inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 px-8 text-sm font-semibold uppercase tracking-[0.16em] sm:w-auto">
+      <button type="submit" className="enq-button inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 px-8 text-sm font-semibold uppercase tracking-[0.16em] sm:col-span-2 sm:w-fit">
         {enquiryForm.submit}
         <span aria-hidden="true">→</span>
       </button>
       {/* Present before it is filled, so that the message is announced. */}
-      <div role="status">
+      <div role="status" className="sm:col-span-2">
         {checked && (
           <div className="border border-accent-strong p-4 text-sm leading-6">
             <p className="font-semibold">{enquiryForm.notSent}</p>
@@ -129,7 +129,7 @@ export function EnquiryForm() {
         )}
       </div>
       <noscript>
-        <p className="text-sm font-semibold">This form needs JavaScript.</p>
+        <p className="text-sm font-semibold sm:col-span-2">This form needs JavaScript.</p>
       </noscript>
     </form>
   );

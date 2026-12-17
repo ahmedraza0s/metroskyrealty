@@ -40,6 +40,20 @@
   --color-highlight: var(--color-gold);
   --color-media: color-mix(in srgb, var(--color-sage) 24%, var(--color-porcelain));
 
+  /*
+   * Type scale for headings and navigation. Cormorant sits small on the line, so these are sized
+   * for its optical size, not for Manrope.
+   */
+  --text-nav: clamp(0.9rem, 0.7rem + 0.28vw, 0.96875rem);
+  --text-cta: 0.6875rem;
+  --text-hero: clamp(2.5rem, min(3.9vw, 8svh), 5rem);
+  --text-hero-stack: clamp(2.375rem, min(11.2cqw, 7cqh), 4.25rem);
+  --text-title: clamp(1.75rem, 6.9vw, 2.25rem);
+  --text-title-lg: clamp(1.6rem, 2.3vw, 2.4rem);
+  --text-subtitle: clamp(1.75rem, 1.05rem + 1.5vw, 2.6rem);
+  --text-lead: clamp(1rem, 0.92rem + 0.28vw, 1.1rem);
+  --text-feature: clamp(1.125rem, 1rem + 0.5vw, 1.4375rem);
+
   --animate-word-rise: word-rise 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-label-settle: label-settle 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 
@@ -162,6 +176,11 @@
 
   .header-logo {
     letter-spacing: -0.01em;
+  }
+
+  /* The metal is dark-edged but pale: a soft shadow lifts it off both sky and ivory. */
+  .header-emblem {
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.4));
   }
 
   /* An underline that draws from the left. It follows the link's colour. */
@@ -349,6 +368,13 @@
    * drop-shadow on the outer elements, not text-shadow: the reveal masks would
    * clip a text shadow into visible boxes.
    */
+  /* Until the opening lifts, the lettering waits out of sight; GSAP then takes over. Reduced motion never hides it. */
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-intro]:not([data-intro="leaving"]) .hero-title :is(.hero-eyebrow, .hero-line-inner, .hero-support-line) {
+      opacity: 0;
+    }
+  }
+
   .hero-title h1,
   .hero-title p {
     /* A pale glow keeps dark lettering clear where it meets the building. */
@@ -525,8 +551,9 @@
       );
   }
 
+  /* One screen held, plus 220lvh of scroll for the whole sequence; the hero sets --hero-span to the share of it that plays. */
   .hero-track[data-scrub] {
-    height: 320lvh;
+    height: calc(100lvh + 220lvh * var(--hero-span, 1));
   }
 
   /*
@@ -555,8 +582,8 @@
     color: var(--color-page);
 
     h1 {
-      font-size: clamp(2.375rem, min(11.6cqw, 7.3cqh), 4.5rem);
-      line-height: 1.02;
+      font-size: var(--text-hero-stack);
+      line-height: 1.04;
       filter: drop-shadow(0 2px 14px rgb(0 0 0 / 0.45));
     }
 
@@ -567,13 +594,6 @@
 
     p:first-child {
       font-weight: 600;
-    }
-
-    /* Each word is wiped and lifted into place behind its mask. The mask itself stays still. */
-    h1 .animate-word-rise {
-      transform-origin: left bottom;
-      animation-name: hero-reveal;
-      animation-duration: 1.7s;
     }
   }
 
@@ -655,8 +675,58 @@
 
   .cinema-exit {
     display: block;
-    height: 6rem;
-    background: linear-gradient(var(--cinema-night), var(--cinema-emerald) 35%, var(--cinema-ivory));
+    height: 8rem;
+    background: linear-gradient(
+      var(--cinema-night),
+      var(--cinema-emerald) 30%,
+      color-mix(in srgb, var(--color-sage) 60%, var(--cinema-ivory)) 65%,
+      var(--cinema-ivory)
+    );
+  }
+}
+
+/*
+ * Phones: a centred stage (94% of the width, 78% of the height) with a short scroll for each
+ * photograph. The picture fades out at its top, so the neighbouring frames recede into the dark.
+ */
+@media (max-width: 47.99rem) {
+  .cinema-track {
+    --stage-h: min(78svh, calc(100svh - 6.5rem));
+    --stage: calc(var(--stage-h) + 4.5rem);
+    --step: 45svh;
+  }
+
+  .cinema-stage {
+    width: 94%;
+    margin-inline: auto;
+    height: var(--stage-h);
+    top: calc(4.5rem + (100svh - 4.5rem - var(--stage-h)) / 2);
+  }
+
+  .cinema-host {
+    mask-image: linear-gradient(to bottom, transparent 2.5rem, black 6.5rem);
+  }
+
+  .cinema-top {
+    padding-inline: 0.25rem;
+    gap: 0.5rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+  }
+
+  .cinema-controls {
+    bottom: 0;
+    padding-inline: 0.25rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .cinema-caption {
+    font-size: 1.5rem;
+    line-height: 1.12;
+  }
+
+  .cinema-count {
+    font-size: 0.875rem;
   }
 }
 
@@ -1616,6 +1686,18 @@
   }
 }
 
+/* Below desktop width the title follows the gallery directly, not from the middle of a screen. */
+@media (max-width: 63.99rem) and (min-height: 33rem) {
+  .amen[data-cine] .amen-intro {
+    justify-content: flex-start;
+    padding-top: 2.5rem;
+  }
+
+  .amen[data-cine] .amen-giant {
+    font-size: min(20vw, 14svh);
+  }
+}
+
 /* Enquire: dark emerald over the night render, solid behind the text and fading toward the building. */
 .enq-veil {
   --enq-deep: color-mix(in srgb, var(--color-teal) 74%, black);
@@ -1677,6 +1759,20 @@
     }
   }
 
+  /* The name, set very large along the foot of the page: only a gold outline, cut off by the edge. */
+  .footer-mark {
+    font-size: clamp(2.25rem, 8.9vw, 10rem);
+    /* Sits low in the footer, its lower part cut by the edge, behind the lettering. */
+    line-height: 1;
+    translate: 0 12%;
+    letter-spacing: 0;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--color-gold) 26%, transparent);
+    user-select: none;
+    pointer-events: none;
+  }
+
   .footer-link {
     transition: color 0.25s;
 
@@ -1691,5 +1787,291 @@
 
   .footer-link:hover .footer-arrow {
     translate: 0.35rem 0;
+  }
+}
+
+/* ---------- Opening (cinematic intro) ----------
+   An approved exception to the light palette: an almost-black architectural scene, used for this
+   opening and nowhere else. It is a full-screen layer above the hero, shown only while the head
+   script has marked this page view as new (every full load). */
+:root {
+  --intro-night: color-mix(in srgb, var(--color-charcoal) 30%, black);
+  --intro-gold: var(--color-gold);
+  --intro-ivory: var(--color-bone);
+}
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  overflow: hidden;
+  color: var(--intro-ivory);
+  background: var(--intro-night);
+}
+
+html[data-intro] {
+  background: var(--intro-night);
+}
+
+html[data-intro] .intro {
+  display: block;
+}
+
+/* While the opening is up the hero waits at its first frame, then plays as the opening lifts. */
+html[data-intro]:not([data-intro="leaving"]) .hero-stage * {
+  animation-play-state: paused !important;
+}
+
+/* The architectural picture. Wide screens use all of it; portrait screens show a band of it, its
+   top and bottom melting into the dark, so both glass structures stay in view instead of a crop of
+   empty wall. */
+.intro-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.intro-bg-img {
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+
+/* Portrait: the picture is shown as its two glass structures, one hugging each edge, with the empty
+   wall between them left to the dark. Both are cut from the same image at its own proportions, and
+   their inner edges and the band's top and bottom melt into the night. */
+.intro-bg-img--right {
+  display: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .intro-bg {
+    inset: 50% 0 auto;
+    height: 64svh;
+    translate: 0 -54%;
+    mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
+  }
+
+  .intro-bg-img {
+    right: auto !important;
+    width: 58% !important;
+    object-position: 0% 50%;
+    mask-image: linear-gradient(to right, #000 40%, transparent);
+  }
+
+  .intro-bg-img--right {
+    display: block;
+    right: 0 !important;
+    left: auto !important;
+    object-position: 100% 50%;
+    mask-image: linear-gradient(to left, #000 40%, transparent);
+  }
+
+  .intro-sheen {
+    inset: 50% auto auto 0;
+    width: 36%;
+    height: 64svh;
+    translate: 0 -54%;
+  }
+
+  .intro-sheen[data-side="right"] {
+    inset: 50% 0 auto auto;
+  }
+}
+
+/* Light moving along the glass: two soft bands, one over each structure, drifting slowly. */
+.intro-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.intro-sheen::before {
+  content: "";
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: var(--sheen-left, 0%);
+  width: 22%;
+  rotate: 8deg;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--intro-gold) 20%, transparent) 50%,
+    transparent
+  );
+  animation: intro-sheen 9s ease-in-out infinite alternate;
+}
+
+.intro-sheen[data-side="right"]::before {
+  --sheen-left: 62%;
+  animation-delay: -4s;
+}
+
+@keyframes intro-sheen {
+  from {
+    translate: -60% 0;
+  }
+  to {
+    translate: 160% 0;
+  }
+}
+
+.intro-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 50%, var(--intro-night) 110%);
+}
+
+.intro-lockup {
+  position: absolute;
+  inset: 0 0 6svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.9rem, 2.4svh, 1.6rem);
+  padding-inline: 1rem;
+  pointer-events: none;
+  text-align: center;
+}
+
+/* A soft dark pool behind the emblem and lettering keeps them clean against lit glass. */
+.intro-lockup::before {
+  content: "";
+  position: absolute;
+  inset: 12% 0;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 38% 46% at 50% 50%,
+    color-mix(in srgb, var(--intro-night) 82%, transparent),
+    transparent
+  );
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .intro-lockup::before {
+    background: radial-gradient(
+      ellipse 62% 40% at 50% 50%,
+      color-mix(in srgb, var(--intro-night) 88%, transparent),
+      transparent
+    );
+  }
+}
+
+.intro-emblem {
+  position: relative;
+  width: clamp(13rem, min(30vw, 46svh), 27rem);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .intro-emblem {
+    width: min(68vw, 22rem);
+  }
+}
+
+.intro-emblem img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* One light sweep across the silver, drawn through the emblem's own shape. */
+.intro-emblem-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, white 80%, transparent) 50%, transparent 58%) no-repeat;
+  background-size: 260% 100%;
+  background-position: var(--sweep, 5%) 0;
+  mix-blend-mode: soft-light;
+  -webkit-mask: url("/images/intro/metro-sky-emblem-silver.png") center / 100% 100% no-repeat;
+  mask: url("/images/intro/metro-sky-emblem-silver.png") center / 100% 100% no-repeat;
+}
+
+.intro-name {
+  display: flex;
+  gap: 0.95em;
+  font-family: var(--font-manrope), sans-serif;
+  font-size: clamp(1.1rem, min(2.8vw, 5svh), 2.7rem);
+  font-weight: 300;
+  line-height: 1;
+  color: var(--intro-ivory);
+  /* The last letter's tracking would otherwise push the name off centre. */
+  margin-right: -0.5em;
+}
+
+.intro-word {
+  display: inline-flex;
+}
+
+.intro-letter {
+  opacity: 0;
+  letter-spacing: 0.5em;
+}
+
+.intro-presents {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.9rem, 2.4vw, 1.9rem);
+  font-family: var(--font-manrope), sans-serif;
+  font-size: clamp(0.62rem, min(1vw, 2.1svh), 0.9rem);
+  font-weight: 400;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--intro-ivory) 82%, transparent);
+  opacity: 0;
+  margin-right: -0.42em;
+}
+
+.intro-rule {
+  display: block;
+  width: clamp(1.5rem, 8vw, 7rem);
+  height: 1px;
+  background: color-mix(in srgb, var(--intro-ivory) 45%, transparent);
+  transform-origin: center;
+  transform: scaleX(0);
+}
+
+.intro-skip {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  min-height: 2.75rem;
+  padding: 0 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--intro-ivory) 38%, transparent);
+  background: transparent;
+  font-family: var(--font-manrope), sans-serif;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--intro-ivory) 85%, transparent);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    border-color 0.3s,
+    color 0.3s;
+}
+
+.intro-skip:hover {
+  border-color: var(--intro-ivory);
+  color: var(--intro-ivory);
+}
+
+.intro-skip:focus-visible {
+  outline: 2px solid var(--intro-ivory);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-sheen::before {
+    animation: none;
   }
 }

@@ -47,21 +47,24 @@ const FALL = 3.3;
 const LEAN = -0.07;
 /** Room kept above the photograph, and for the controls below it (wide, narrow; px). */
 const TOP_SPACE = 44;
-const BOTTOM_SPACE = [96, 168] as const;
+const BOTTOM_SPACE = [96, 164] as const;
 /** Share of the stage width the held photograph takes (wide, narrow). */
-const FILL = [0.66, 0.93] as const;
+const FILL = [0.66, 0.97] as const;
 /**
- * A portrait screen shows little either side of the held frame, so there the helix
- * turns less per photograph: the neighbours stay in view and read as one linked chain.
+ * The phone helix: a tall, gently winding column. Frames sit one above the next with almost no
+ * overlap and turn only a little, so the held photograph faces the viewer squarely and its
+ * neighbours recede above and below it, dimmed and smaller, as part of the same winding.
  */
-const PHONE_TURN = 0.78;
-const PHONE_FALL = 3.2;
-/** How far right the held frame is nudged on phones, to sit centred despite its resting turn. */
-const PHONE_SHIFT = 0.034;
-/** The last photograph has nothing below it, so it settles lower on phones. */
-const PHONE_SETTLE = 0.12;
+const PHONE_TURN = 0.45;
+const PHONE_FALL = 4.9;
+/** How much the neighbours darken and shrink (share, at one frame away). */
+const PHONE_DIM = 0.5;
+const PHONE_SHRINK = 0.12;
+/** The first photograph has nothing above it and the last nothing below: each moves into that room. */
+const PHONE_OPENING = 0.09;
+const PHONE_CLOSING = 0.18;
 /** Below desktop width, a very wide photograph is enlarged so it is not dwarfed; never cropped. */
-const WIDE_PHOTO = { from: 1.9, limit: 1.14, phoneLimit: 1.04 };
+const WIDE_PHOTO = { from: 1.9, limit: 1.14, phoneLimit: 1.03 };
 /**
  * Enlarges the finished picture evenly (wide, narrow): perspective, overlaps and
  * motion are unchanged. Phones stay at 1: any larger and the frame meets the edge.
@@ -204,6 +207,11 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
     return { group, frame, photo, light: null, sharp: null, loading: { light: false, sharp: false }, failures: { light: 0, sharp: 0 }, retryAt: { light: 0, sharp: 0 } };
   });
 
+  // On phones the ribbon is a quiet backdrop, so its rims are fainter than the frames' outlines.
+  const ribbonEdge = edge.clone();
+  ribbonEdge.opacity = 0.2;
+  materials.push(ribbonEdge);
+
   /** A band wound on the axis, always inside the frames so it never covers the held photograph. */
   const addRibbon = (radius: number, height: number, phase: number, opacity: number) => {
     const from = -2;
@@ -250,11 +258,11 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
     for (const rim of rims) {
       const line = new BufferGeometry().setFromPoints(rim);
       geometries.push(line);
-      helix.add(new Line(line, edge));
+      helix.add(new Line(line, phoneStage ? ribbonEdge : edge));
     }
   };
-  addRibbon(3.3, 2, 0, 0.46);
-  addRibbon(2.2, 0.8, Math.PI, 0.28);
+  addRibbon(3.3, 2, 0, phoneStage ? 0.16 : 0.46);
+  addRibbon(2.2, 0.8, Math.PI, phoneStage ? 0.09 : 0.28);
 
   let width = 1;
   let height = 1;
@@ -301,13 +309,15 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
 
   const layout = (position: number) => {
     const eased = withDwell(position);
-    helix.rotation.y = -eased * turn + LEAN;
+    helix.rotation.y = -eased * turn + (phoneStage ? 0 : LEAN);
     camera.position.y = -eased * fall;
-    frameView(clamp(eased - (photos.length - 2), 0, 1));
+    frameView(clamp(eased - (photos.length - 2), 0, 1) - clamp(1 - eased, 0, 1));
     glint.position.set(3, camera.position.y + 2.5, camera.position.z - 4);
 
     tiles.forEach((tile, index) => {
       const distance = Math.abs(index - eased);
+      // Phones: the neighbours shrink a little as they recede.
+      tile.group.scale.setScalar(phoneStage ? 1 - PHONE_SHRINK * smooth(clamp(distance, 0, 1)) : 1);
       // Progressive: nothing far away is fetched, and only the neighbours of the held frame are sharp.
       if (distance < 3.2) load(tile, index, "light");
       else if (distance > 5) drop(tile, "light");
@@ -321,7 +331,7 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
         tile.photo.map = texture;
         tile.photo.needsUpdate = true;
       }
-      tile.photo.color.setScalar(1 - Math.min(distance, 2) * 0.16);
+      tile.photo.color.setScalar(phoneStage ? 1 - PHONE_DIM * smooth(clamp(distance, 0, 1)) : 1 - Math.min(distance, 2) * 0.16);
     });
 
     const index = clamp(Math.round(eased), 0, tiles.length - 1);
@@ -350,13 +360,13 @@ export function createHelix({ host, photos, onIndex, onContextLost }: CinemaOpti
   }
 
   /** Shift the picture, not the camera, so the frame sits above the controls and stays square on. */
-  let settled = 0;
-  const frameView = (closing: number) => {
-    settled = closing;
+  let settled = -1;
+  const frameView = (drift: number) => {
+    settled = drift;
     const phone = width < 768;
     const available = Math.max(160, height - TOP_SPACE - BOTTOM_SPACE[phone ? 1 : 0]);
-    const centre = TOP_SPACE + available * (phone ? 0.48 + PHONE_SETTLE * closing : 0.5);
-    camera.setViewOffset(width, height, phone ? -PHONE_SHIFT * width : 0, height / 2 - centre, width, height);
+    const centre = TOP_SPACE + available * (phone ? 0.47 + (drift > 0 ? PHONE_CLOSING : PHONE_OPENING) * drift : 0.5);
+    camera.setViewOffset(width, height, 0, height / 2 - centre, width, height);
   };
 
   /** Stands the camera so the held photograph fits the stage, above the controls. */

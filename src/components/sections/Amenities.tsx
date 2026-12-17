@@ -37,10 +37,10 @@ export function Amenities() {
               </span>
             </p>
             <div className="amen-lede">
-              <h2 id="amenities-title" className="text-[2.5rem] leading-[1.05] tracking-[-0.01em] md:text-[3.25rem] lg:text-[3.75rem] xl:text-[4rem]">
+              <h2 id="amenities-title" className="text-[2.125rem] leading-[1.06] tracking-[-0.01em] md:text-[2.625rem] lg:text-[2.95rem] xl:text-[3.2rem]">
                 <span>{heading[0]}</span> <span className="italic text-accent-strong">{heading[1]}</span>
               </h2>
-              <p className="mt-4 max-w-lg text-base leading-7 lg:text-lg lg:leading-8">{description}</p>
+              <p className="mt-4 max-w-lg text-base leading-7 lg:text-[1.0625rem] lg:leading-8">{description}</p>
               <p className="mt-5 text-xs font-bold uppercase tracking-[0.24em]">{closing}</p>
             </div>
           </header>
@@ -54,13 +54,13 @@ export function Amenities() {
                     <span aria-hidden="true" className="h-px w-8 bg-accent" />
                     <span>{amenitiesIntro.floor} floor</span>
                   </p>
-                  <h3 id={`amen-${category.id}`} className="mt-3 text-3xl leading-[1.08] sm:text-4xl lg:text-[clamp(2.25rem,3.4vw,3.75rem)]">
+                  <h3 id={`amen-${category.id}`} className="mt-3 text-subtitle leading-[1.08]">
                     {category.title}
                   </h3>
-                  <p className="mt-4 max-w-md text-base leading-7 lg:max-w-lg lg:text-lg lg:leading-8">{category.description}</p>
+                  <p className="mt-4 max-w-md text-base leading-7 lg:max-w-lg lg:text-[1.0625rem] lg:leading-8">{category.description}</p>
                   <ul className="amen-feats mt-6 max-w-sm border-t border-accent/60">
                     {category.features.map((feature) => (
-                      <li key={feature.amenityId} className="amen-feat border-b border-accent/60 py-3 font-display text-[1.1875rem] leading-snug sm:text-2xl lg:text-[1.625rem]">
+                      <li key={feature.amenityId} className="amen-feat border-b border-accent/60 py-3 font-display text-feature leading-snug">
                         {amenities.find((entry) => entry.id === feature.amenityId)?.title}
                       </li>
                     ))}
@@ -69,7 +69,7 @@ export function Amenities() {
                   <div aria-hidden="true" className="amen-states">
                     {category.features.map((feature) => (
                       <div key={feature.amenityId} className="amen-state">
-                        <p className="font-display text-[2rem] italic leading-tight text-accent-strong sm:text-[2.5rem]">
+                        <p className="font-display text-[1.75rem] italic leading-tight text-accent-strong sm:text-[2.25rem]">
                           {amenities.find((entry) => entry.id === feature.amenityId)?.title}
                         </p>
                         <p className="mt-1 text-sm leading-snug sm:text-base">{feature.caption}</p>
@@ -114,7 +114,7 @@ export function Amenities() {
 
           <div data-tone="dark" className="amen-close">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-accent-strong">{amenitiesIntro.eyebrow}</p>
-            <p className="mt-3 font-display text-4xl leading-[1.05] text-page sm:text-5xl lg:text-7xl">{amenitiesIntro.closingLine}</p>
+            <p className="mt-3 font-display text-[2.25rem] leading-[1.06] text-page sm:text-[3rem] lg:text-[4.25rem]">{amenitiesIntro.closingLine}</p>
           </div>
 
           <nav aria-label="Amenity categories" className="amen-nav">

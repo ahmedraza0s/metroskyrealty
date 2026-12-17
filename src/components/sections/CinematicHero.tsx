@@ -10,10 +10,10 @@ const SMALL_SCREEN = "(max-width: 767px)";
 /** The stacked composition in globals.css: its stage is held by CSS `sticky`, so nothing moves it. */
 const STACKED = "(max-width: 63.99rem) and (max-aspect-ratio: 13/10)";
 /**
- * Scroll progress at which the sky behind the lettering is dark enough for light
- * lettering (measured on the frames: dark and light text have equal contrast here).
+ * The frame (zero-based) from which the lettering is light. The sequence opens on the deep blue
+ * hour (frame 30), where light lettering already reads best, so this is the first frame.
  */
-const NIGHT_AT = 0.47;
+const NIGHT_FRAME = 0;
 
 /**
  * Evening-to-night hero: a held canvas whose frame follows scroll position.
@@ -44,23 +44,30 @@ export function CinematicHero() {
       const set = small ? heroSequence.mobile : heroSequence.desktop;
       canvas.width = set.width;
       canvas.height = set.height;
+      // Scroll plays frames `start` to the last one. `span` is that stretch as a share of the whole
+      // sequence, so every frame keeps the scroll distance it always had.
+      const frames = set.count - set.start;
+      const span = (frames - 1) / (set.count - 1);
+      const nightAt = (NIGHT_FRAME - set.start) / (frames - 1);
+      track.style.setProperty("--hero-span", span.toFixed(4));
 
       const sequence = createFrameSequence({
-        urls: Array.from({ length: set.count }, (_, index) => frameUrl(set, index)),
+        urls: Array.from({ length: frames }, (_, index) => frameUrl(set, set.start + index)),
         canvas,
         onProgress: (loaded, total) => setProgress(loaded / total),
       });
 
       const update = (self: ScrollTrigger) => {
-        sequence.seek(Math.round(self.progress * (set.count - 1)));
-        // Read only by the portrait composition, for the night sky. The building never moves.
-        pin.style.setProperty("--hero-progress", self.progress.toFixed(3));
-        pin.toggleAttribute("data-night", self.progress >= NIGHT_AT);
+        sequence.seek(Math.round(self.progress * (frames - 1)));
+        // Read only by the portrait composition, for the night sky, in terms of the whole sequence so
+        // the sky stays matched to the frame. The building never moves.
+        pin.style.setProperty("--hero-progress", ((set.start + self.progress * (frames - 1)) / (set.count - 1)).toFixed(3));
+        pin.toggleAttribute("data-night", self.progress >= nightAt);
       };
       const trigger = ScrollTrigger.create({
         trigger: stacked ? track : pin,
         start: "top top",
-        end: stacked ? () => `+=${track.offsetHeight - pin.offsetHeight}` : small ? "+=220%" : "+=300%",
+        end: stacked ? () => `+=${track.offsetHeight - pin.offsetHeight}` : `+=${((small ? 220 : 300) * span).toFixed(1)}%`,
         pin: !stacked,
         // Measured before the triggers further down the page, which it pushes.
         refreshPriority: 1,
@@ -73,7 +80,8 @@ export function CinematicHero() {
       return () => {
         sequence.destroy();
         track.removeAttribute("data-scrub");
-        pin.removeAttribute("data-night");
+        track.style.removeProperty("--hero-span");
+        // data-night stays: the sequence opens on the blue hour, so the lettering is never the day colour.
         pin.style.removeProperty("--hero-progress");
         delete canvas.dataset.frame;
         // Resizing clears the canvas, so the still beneath shows again.
@@ -91,7 +99,8 @@ export function CinematicHero() {
   return (
     <section ref={trackRef} className="hero-track" aria-labelledby="hero-title">
       {/* On wide screens GSAP wraps the pinned element, so React keeps the section as its parent. */}
-      <div ref={pinRef} className="hero-stage relative h-svh min-h-120 overflow-hidden">
+      {/* data-night from the start: the sequence now opens on the deep blue hour, where light lettering reads best. */}
+      <div ref={pinRef} data-night="" className="hero-stage relative h-svh min-h-120 overflow-hidden">
         <div className="hero-frame">
           <picture>
             <source
@@ -99,9 +108,9 @@ export function CinematicHero() {
               srcSet={frameUrl(mobile, mobile.count - 1)}
             />
             <source media="(prefers-reduced-motion: reduce)" srcSet={frameUrl(desktop, desktop.count - 1)} />
-            <source media={SMALL_SCREEN} srcSet={frameUrl(mobile, 0)} />
+            <source media={SMALL_SCREEN} srcSet={frameUrl(mobile, mobile.start)} />
             {/* A plain img: it must be the same pixels as the first canvas frame. */}
-            <img src={frameUrl(desktop, 0)} alt={alt} fetchPriority="high" className="size-full" />
+            <img src={frameUrl(desktop, desktop.start)} alt={alt} fetchPriority="high" className="size-full" />
           </picture>
           <canvas ref={canvasRef} width={0} height={0} aria-hidden="true" className="absolute inset-0 size-full" />
         </div>
