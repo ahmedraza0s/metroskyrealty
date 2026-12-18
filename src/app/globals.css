@@ -1966,14 +1966,14 @@ html[data-intro]:not([data-intro="leaving"]) .hero-stage * {
 
 .intro-emblem {
   position: relative;
-  width: clamp(13rem, min(30vw, 46svh), 27rem);
+  width: clamp(12rem, min(28vw, 43svh), 25rem);
   opacity: 0;
   will-change: transform, opacity;
 }
 
 @media (max-aspect-ratio: 1/1) {
   .intro-emblem {
-    width: min(68vw, 22rem);
+    width: min(64vw, 20.5rem);
   }
 }
 

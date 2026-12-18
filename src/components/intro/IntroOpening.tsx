@@ -188,7 +188,7 @@ export function IntroOpening() {
             alt="Metro Sky emblem"
             width={1109}
             height={698}
-            sizes="(max-aspect-ratio: 1/1) 68vw, 30vw"
+            sizes="(max-aspect-ratio: 1/1) 64vw, 28vw"
             quality={90}
             loading="eager"
           />
